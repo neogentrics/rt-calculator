@@ -1,6 +1,6 @@
 # Third-party notices
 
-Recon Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, before every release. **Nothing here is GPL or AGPL, except in the Linux AppImage, which carries GPL 3 code: see [In the Linux AppImage](#in-the-linux-appimage).**
+RT Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, before every release. **Nothing here is GPL or AGPL, except in the Linux AppImage, which carries GPL 3 code: see [In the Linux AppImage](#in-the-linux-appimage).**
 
 ## In the app (16 December 2026)
 
@@ -28,9 +28,9 @@ The `.dmg`, `.deb` and `.tar.gz` hold the app, Electron and fraction.js as liste
 
 ## In the Linux AppImage
 
-The `.AppImage` holds the same, and six system libraries that electron-builder puts in its `usr/lib`. Recon Calculator has no tray icon and does not use the first two itself.
+The `.AppImage` holds the same, and six system libraries that electron-builder puts in its `usr/lib`. RT Calculator has no tray icon and does not use the first two itself.
 
-**The restrictions in Recon Calculator's own LICENSE do not apply to these libraries. Each is yours to use, change and share under its own licence.**
+**The restrictions in RT Calculator's own LICENSE do not apply to these libraries. Each is yours to use, change and share under its own licence.**
 
 | Library | Version | Licence | Source |
 |---|---|---|---|

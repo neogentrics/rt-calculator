@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-app-'));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-app-'));
 // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
 fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
 let app;
@@ -19,8 +19,8 @@ const errors = [];
 async function launch() {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
-  // RCALC_APP is the path of a built app (dist/…), to check the packaged copy the same way.
-  const built = process.env.RCALC_APP;
+  // RTCALC_APP is the path of a built app (dist/…), to check the packaged copy the same way.
+  const built = process.env.RTCALC_APP;
   app = await electron.launch({
     executablePath: built || require('electron'),
     args: [...(built ? [] : [root]), `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
@@ -327,7 +327,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     }, 'file');
     fs.writeFileSync(file, 'not settings');
     await menu('settings-import');
-    await said('said', 'That file isn’t Recon Calculator settings.');
+    await said('said', 'That file isn’t RT Calculator settings.');
     await prefs(async () => {
       assert.equal(await win.inputValue('#digits'), '6');
       await win.selectOption('#decimal', 'point');

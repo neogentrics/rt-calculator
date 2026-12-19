@@ -606,4 +606,4 @@ async function start() {
   else if (settings.updateCheck) checkUpdates(false);
 }
 
-start().catch((err) => { document.body.textContent = `Recon Calculator could not start: ${err.message}`; });
+start().catch((err) => { document.body.textContent = `RT Calculator could not start: ${err.message}`; });

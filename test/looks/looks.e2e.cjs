@@ -75,7 +75,7 @@ function fill(screen) {
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-looks-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-looks-'));
   // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
   fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
   const env = { ...process.env };

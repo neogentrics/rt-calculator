@@ -7,7 +7,7 @@ The questions the plan needed answered before building starts, in plain words. E
 **Answered 7 December 2026: A.** Electron and plain JavaScript, like the suite apps.
 
 - **A. Electron and plain JavaScript, like Reader, Story Tracker, Author Desk, Press and Audio Studio. (Recommended)** The shared looks work as they are, the same installers and tests, and phone later by sharing the code. Cost: a big installer, and a different stack from Media Player.
-- **B. C# and Avalonia, like Recon Media Player.** The language you know. Cost: the shared looks need a converter, and the best free algebra engine is not C#.
+- **B. C# and Avalonia, like RT Media Player.** The language you know. Cost: the shared looks need a converter, and the best free algebra engine is not C#.
 - **C. A web page only (works in a browser tab).** Nothing to install. Cost: harder to prove nothing is sent, and it isn't a desktop app.
 - **D. Python with a desktop window.** SymPy directly. Cost: a new stack, and the app carries Python anyway.
 - **E. Something else.**
@@ -94,6 +94,6 @@ The icon in the repository is a placeholder I drew: a calculator body at dusk, l
 - **A. Keep the placeholder until the alpha, then redraw it with the process you use for the other apps' art. (Recommended)** The alpha doesn't need a final icon.
 - **B. Make it now**, with that same process, so the repository looks finished.
 - **C. Keep the placeholder as the final icon.** I'd make it cleaner first.
-- **D. Take the look from Recon Media Player's or Browser's icon** so the Recon-branded apps match as a set.
+- **D. Take the look from RT Media Player's or Browser's icon** so the RT Essentials apps match as a set.
 - **E. Something else.**
 - **F. None: decide later.**

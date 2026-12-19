@@ -10,27 +10,45 @@
 //
 // Node's own https is used (not Chromium's network stack) so that the lock in main.js (no name resolves, every web request
 // is cancelled) stays whole, and so this file is the one place to read. The cost: a computer that reaches the internet only
-// through a proxy is told "could not check". Redirects are not followed.
+// through a proxy is told "could not check". A redirect is followed only the way GitHub answers for a repository that was
+// renamed (a 301 from /repos/<owner>/<old name> to https://api.github.com/repositories/<number>/releases): same host, https,
+// that path shape, at most 3 hops. Any other redirect is a failure.
 //
 // The app does not update itself, so there is no autoUpdater and no `channel` to set (recon-core's docs/update-notice.md).
 const https = require('node:https');
 const http = require('node:http');
 const { compareVersions } = require('../renderer/core/update-notice/update-notice');
 
-const RELEASES = 'https://api.github.com/repos/neogentrics/ReconCalculator/releases?per_page=10';
-const PAGE = 'https://github.com/neogentrics/ReconCalculator/releases/tag/';
-const HEADERS = { 'User-Agent': 'Recon-Calculator', Accept: 'application/vnd.github+json' };
+const RELEASES = 'https://api.github.com/repos/neogentrics/rt-calculator/releases?per_page=10';
+const PAGE = 'https://github.com/neogentrics/rt-calculator/releases/tag/';
+const HEADERS = { 'User-Agent': 'RT-Calculator', Accept: 'application/vnd.github+json' };
 const TIMEOUT_MS = 10000;
 const MAX_BYTES = 1024 * 1024;
+const MAX_HOPS = 3;
 const TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,40})?$/;
 
+/** Where a redirect may go: GitHub's own answer for a renamed repository, and nowhere else. `local` is the tests' server. */
+function redirectTarget(from, location, { local = false } = {}) {
+  let to;
+  try { to = new URL(location, from); } catch { return null; }
+  if (local) return to.protocol === 'http:' && to.hostname === '127.0.0.1' ? to : null;
+  return to.protocol === 'https:' && to.hostname === 'api.github.com' && to.port === '' && /^\/repositories\/\d+\/releases$/.test(to.pathname) ? to : null;
+}
+
 /** The text of `url`, or an error. `local` allows plain http to this computer, which only the tests ask for. */
-function get(url, { local = false } = {}) {
+function get(url, { local = false, hops = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const target = new URL(url);
     const ok = target.protocol === 'https:' || (local && target.protocol === 'http:' && target.hostname === '127.0.0.1');
     if (!ok) { reject(new Error('not an address the app may ask')); return; }
     const request = (target.protocol === 'https:' ? https : http).get(target, { headers: HEADERS, timeout: TIMEOUT_MS, agent: false }, (response) => {
+      if ([301, 302, 307, 308].includes(response.statusCode) && response.headers.location) {
+        response.resume();
+        const next = hops < MAX_HOPS ? redirectTarget(target, response.headers.location, { local }) : null;
+        if (!next) { reject(new Error('the server sent us somewhere the app will not go')); return; }
+        get(next.href, { local, hops: hops + 1 }).then(resolve, reject);
+        return;
+      }
       if (response.statusCode !== 200) { response.resume(); reject(new Error(`the server said ${response.statusCode}`)); return; }
       const parts = [];
       let size = 0;
@@ -79,9 +97,9 @@ function pageFor(version) {
   return TAG.test(tag) ? `${PAGE}${tag}` : null;
 }
 
-/** Where to ask: GitHub, always, except in a copy that is not packaged and has RCALC_UPDATE_URL set (the tests' own server). */
+/** Where to ask: GitHub, always, except in a copy that is not packaged and has RTCALC_UPDATE_URL set (the tests' own server). */
 function where({ packaged, env }) {
-  return !packaged && env.RCALC_UPDATE_URL ? { url: env.RCALC_UPDATE_URL, local: true } : {};
+  return !packaged && env.RTCALC_UPDATE_URL ? { url: env.RTCALC_UPDATE_URL, local: true } : {};
 }
 
-module.exports = { check, newest, pageFor, where, RELEASES };
+module.exports = { check, newest, pageFor, where, redirectTarget, RELEASES };

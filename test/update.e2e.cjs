@@ -2,7 +2,7 @@
 // The update check as a person meets it: the question the first time, what is sent (and when nothing is), the card, Later
 // and its dot, the Help line, the switch in Preferences and Check for Updates. A server on this computer stands in for GitHub.
 //   npm run test:app          (runs this after test/app.e2e.cjs)
-// A packaged copy (RCALC_APP) ignores the test address, so for that copy only the question and what it saves are checked.
+// A packaged copy (RTCALC_APP) ignores the test address, so for that copy only the question and what it saves are checked.
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,8 +11,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const built = process.env.RCALC_APP;
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-update-'));
+const built = process.env.RTCALC_APP;
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-update-'));
 const settingsFile = path.join(profile, 'settings.json');
 const saved = () => (fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {});
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
@@ -31,7 +31,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function launch() {
-  const env = { ...process.env, RCALC_UPDATE_URL: `http://127.0.0.1:${server.address().port}/releases` };
+  const env = { ...process.env, RTCALC_UPDATE_URL: `http://127.0.0.1:${server.address().port}/releases` };
   delete env.ELECTRON_RUN_AS_NODE;
   app = await electron.launch({
     executablePath: built || require('electron'),
@@ -115,7 +115,7 @@ const prefs = async (fn) => {
     assert.equal(requests.length, 1);
     assert.match(requests[0].url, /^\/releases/);
     assert.deepEqual(Object.keys(requests[0].headers).sort(), ['accept', 'connection', 'host', 'user-agent']);
-    assert.equal(requests[0].headers['user-agent'], 'Recon-Calculator');
+    assert.equal(requests[0].headers['user-agent'], 'RT-Calculator');
   });
 
   await step('the card is the shared one: it says what is out, can be reached by Tab, and its button opens the right page', async () => {
@@ -133,7 +133,7 @@ const prefs = async (fn) => {
     assert.equal(reached, true, 'Tab reaches the card');
     await opened();
     await card().locator('.rt-update-primary').click();
-    assert.deepEqual(await pages(), ['https://github.com/neogentrics/ReconCalculator/releases/tag/v9.9.9']);
+    assert.deepEqual(await pages(), ['https://github.com/neogentrics/rt-calculator/releases/tag/v9.9.9']);
   });
 
   await step('Later puts the card away and leaves a dot on Help; Help says it, and its button opens the page', async () => {
@@ -147,7 +147,7 @@ const prefs = async (fn) => {
     assert.match(await win.textContent('#help-update-text'), /Version 9\.9\.9 is available\./);
     await opened();
     await win.click('#help-update-open');
-    assert.deepEqual(await pages(), ['https://github.com/neogentrics/ReconCalculator/releases/tag/v9.9.9']);
+    assert.deepEqual(await pages(), ['https://github.com/neogentrics/rt-calculator/releases/tag/v9.9.9']);
     await win.click('#help-close');
   });
 
@@ -196,7 +196,7 @@ const prefs = async (fn) => {
 
   await step('an exported settings file does not carry the answer, and importing one cannot turn it on', async () => {
     const file = path.join(profile, 'settings-out.json');
-    fs.writeFileSync(file, JSON.stringify({ app: 'Recon Calculator', kind: 'settings', version: 1, settings: { theme: 'dark', updateCheck: true } }));
+    fs.writeFileSync(file, JSON.stringify({ app: 'RT Calculator', kind: 'settings', version: 1, settings: { theme: 'dark', updateCheck: true } }));
     await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
     const before = requests.length;
     await win.evaluate(() => document.querySelector('#settings-import').click());

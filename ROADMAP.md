@@ -1,5 +1,5 @@
 ---
-title: Recon Calculator Roadmap
+title: RT Calculator Roadmap
 subtitle: A private, offline calculator that can show its work
 author: Recon Towers Dev Department
 date: 2026-12-01
@@ -8,7 +8,7 @@ tags: [roadmap, planning]
 
 # Roadmap
 
-Recon Calculator is a calculator for the desktop: plain sums, scientific sums, graphs, step-by-step algebra, unit and money conversion, loans, and tax estimates. It is a Recon-branded extra app: it stands alone and has no job in the RT apps' writing and publishing workflow. **It works on your own computer and sends nothing anywhere.** The owner said to start building on 7 December 2026.
+RT Calculator is a calculator for the desktop: plain sums, scientific sums, graphs, step-by-step algebra, unit and money conversion, loans, and tax estimates. It is one of the RT Essentials apps (RT Calculator, RT Photos, RT Media Player): it stands alone and has no job in the RT apps' writing and publishing workflow. **It works on your own computer and sends nothing anywhere.** The owner said to start building on 7 December 2026.
 
 This plan was written on 1 December 2026. The reasons for the main choices are in the [design note](docs/design-note.md), and the owner's answers to the eight questions are in [decisions](docs/decisions.md). The first alpha was released as a test build on 7 December 2026. Everything after it is *Planned*.
 
@@ -17,13 +17,15 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Legend:** 🙋 asked for by the owner · 🛡️ needs a legal or accuracy check first · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** as the owner set them out, the same as Recon Media Player. **x.0.0** is an official version, **0.x.0** is a release of new and basic features, **0.0.x** is a patch. The first real release is **1.0.0**, the feature releases after it are 1.1.0, 1.2.0 … and a fix to any of them is 1.0.1, 1.1.1 and so on. Patches aren't planned ahead. The first test build is `0.1.0-alpha.1`. Below, "v1.1" is short for 1.1.0. A release is only a release once it has a tag and a page on GitHub's Releases list; until then it is *Planned* or *Built*. No release, tag or publishing without the owner's yes.
+**Version numbers:** as the owner set them out, the same as RT Media Player. **x.0.0** is an official version, **0.x.0** is a release of new and basic features, **0.0.x** is a patch. The first real release is **1.0.0**, the feature releases after it are 1.1.0, 1.2.0 … and a fix to any of them is 1.0.1, 1.1.1 and so on. Patches aren't planned ahead. The first test build is `0.1.0-alpha.1`. Below, "v1.1" is short for 1.1.0. A release is only a release once it has a tag and a page on GitHub's Releases list; until then it is *Planned* or *Built*. No release, tag or publishing without the owner's yes.
 
 **The shape of the plan:** a plain calculator that is always right first, then the things that make it worth keeping open. Numbers come before algebra, and algebra before tax. If work stops after any release, what's there still works on its own.
 
 **Every release must:** install on a clean computer with nothing else set up, keep your history when it updates, pass its automated tests on Windows, Mac and Linux, pass the contrast and button-name checks in every theme and every look, work from the keyboard alone, never send anything over the internet unless that release's own page says which feature does and the person turned it on, and ship with an up-to-date `THIRD_PARTY_NOTICES.md`.
 
 **Next update: recon-theme v0.5.0** 🙋 (owner's rule, 8 December 2026). The very next release takes it, and none goes out without it: link `theme/buttons.css` after the app's own styles and the looks, check this app's own button class names against it, and offer Crystal, the fourth look, wherever the looks are listed. Planned, not started. Details are under "Theme v0.5.0" in `docs/app-suite.md` in rt-markdown-reader.
+
+**Renamed (owner's decision, 18 December 2026):** the app is RT Calculator, one of the RT Essentials apps. That rename is release **1.1.0**, so the releases planned below as v1.1 onward are each one minor number later than written here (scientific and units become 1.2, and so on). The tables are not renumbered yet.
 
 | Release | Theme | Status |
 |---|---|---|
@@ -174,9 +176,10 @@ The alpha, on all three systems and ready for anyone.
 | Programmer mode | Hex, binary, octal, bit operations. |
 | Statistics | Mean, spread, regression from a pasted list. |
 | Link every Recon app on first launch | 🙋 The owner's idea (9 December 2026), for every app, built once in recon-core. The app asks once, "Link all of them?", and each app then asks for its own Link click, so one "yes" never links everything silently. Plan only: nothing is built until the owner says. |
-| "Open in Recon Media Player / Photos" | 🙋 The owner's idea (9 December 2026). Shown only when that app is installed; otherwise a file opens in the system's usual program. Only a shortcut, so this app stays standalone. Waits for Media Player and Photos to reach 1.0. Plan only. |
+| "Open in RT Media Player / RT Photos" | 🙋 The owner's idea (9 December 2026). Shown only when that app is installed; otherwise a file opens in the system's usual program. Only a shortcut, so this app stays standalone. Waits for Media Player and Photos to reach 1.0. Plan only. |
 | Work with the other apps | Hand a result to RT Author Desk (for example the quarterly tax figure) through App Link. Only if the owner asks, and never required. |
 | Other languages | The app's words in the suite's other languages, once the suite has a shared way to do it. |
+| Retire the old Recon Calculator install through an update | 🙋 The hub's plan (19 December 2026). The 1.1.0 rename leaves any Recon Calculator install as it is, working beside RT Calculator. Moving people over is a later update, not part of 1.1.0. Proposed design: the update runs while the app is closed and moves the old install into the new RT folder; the old folder is kept until the move is verified, and the update rolls back by itself if anything fails; shortcuts and file associations are re-pointed to the new place; user data is copied and never deleted; the update path is tested on a clean Windows VM and on a real old install before it ships. Plan only: nothing is built until the owner says. |
 | Add-ons from outside | Not for now: add-on code would run with the app's access. |
 
 ## Ongoing — Polish & distribution

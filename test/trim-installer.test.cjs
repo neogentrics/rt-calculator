@@ -22,7 +22,7 @@ test('the portable file is left out of elevate.exe, and a change in electron-bui
 });
 
 test('electron-builder’s own files take both changes, and no call to WinShell is left', () => {
-  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-builder-test-'));
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-builder-test-'));
   try {
     fs.cpSync(path.join(BUILDER, TEMPLATES), path.join(copy, TEMPLATES), { recursive: true });
     fs.mkdirSync(path.dirname(path.join(copy, HELPER)), { recursive: true });

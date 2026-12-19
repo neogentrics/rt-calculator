@@ -1,7 +1,7 @@
 {
-  "name": "recon-calculator",
-  "productName": "Recon Calculator",
-  "version": "1.0.1",
+  "name": "rt-calculator",
+  "productName": "RT Calculator",
+  "version": "1.1.0",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -10,9 +10,9 @@
   "homepage": "https://recontowers.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/neogentrics/ReconCalculator.git"
+    "url": "https://github.com/neogentrics/rt-calculator.git"
   },
-  "bugs": "https://github.com/neogentrics/ReconCalculator/issues",
+  "bugs": "https://github.com/neogentrics/rt-calculator/issues",
   "engines": {
     "node": ">=22"
   },
@@ -24,7 +24,7 @@
     "core:check": "node scripts/core-sync.mjs v0.2.0 --check",
     "test:looks": "node test/looks/looks.e2e.cjs",
     "sums:check": "python3 scripts/make-sums.py --check",
-    "test:app": "node test/app.e2e.cjs && node test/update.e2e.cjs",
+    "test:app": "node test/app.e2e.cjs && node test/update.e2e.cjs && node test/rename.e2e.cjs",
     "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --x64 --publish never"
@@ -38,8 +38,8 @@
     "fraction.js": "5.3.4"
   },
   "build": {
-    "appId": "com.recontowers.calculator",
-    "productName": "Recon Calculator",
+    "appId": "com.neogentrics.calculator",
+    "productName": "RT Calculator",
     "copyright": "Recon Towers",
     "directories": {
       "output": "dist",
@@ -78,12 +78,16 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Recon-Calculator-Setup-${version}.${ext}",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RT Calculator",
+      "include": "build/installer.nsh",
+      "artifactName": "RT-Calculator-Setup-${version}.${ext}",
       "allowElevation": false,
       "packElevateHelper": false
     },
     "portable": {
-      "artifactName": "Recon-Calculator-${version}-Portable.${ext}"
+      "artifactName": "RT-Calculator-${version}-Portable.${ext}"
     },
     "mac": {
       "target": [
@@ -111,7 +115,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "Recon-Calculator-${version}-mac-${arch}.${ext}"
+      "artifactName": "RT-Calculator-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -124,7 +128,7 @@
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
       "synopsis": "A private calculator with exact answers",
       "syncDesktopName": true,
-      "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}",
+      "artifactName": "RT-Calculator-${version}-linux-${arch}.${ext}",
       "extraFiles": [
         {
           "from": "LICENSE",
@@ -137,10 +141,10 @@
       ]
     },
     "deb": {
-      "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}"
+      "artifactName": "RT-Calculator-${version}-linux-${arch}.${ext}"
     }
   },
-  "desktopName": "recon-calculator.desktop",
+  "desktopName": "rt-calculator.desktop",
   "overrides": {
     "tar": "^8.1.7",
     "node-gyp": "^13.2.0"

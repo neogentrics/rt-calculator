@@ -79,26 +79,26 @@ jobs:
         shell: pwsh
         timeout-minutes: 10
         run: |
-          $setup = (Get-Item dist/Recon-Calculator-Setup-*.exe).FullName
+          $setup = (Get-Item dist/RT-Calculator-Setup-*.exe).FullName
           $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the installer said $($install.ExitCode)" }
-          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Calculator.exe' | Select-Object -First 1
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'RT Calculator.exe' | Select-Object -First 1
           if (-not $app) { throw 'the app was not installed' }
-          $env:RCALC_APP = $app.FullName
+          $env:RTCALC_APP = $app.FullName
           npm run test:app
           exit $LASTEXITCODE
       - name: The portable file starts
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $portable = (Get-Item dist/Recon-Calculator-*-Portable.exe).FullName
+          $portable = (Get-Item dist/RT-Calculator-*-Portable.exe).FullName
           $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
       # Kept only when someone runs this workflow by hand, or for a release tag (the next job publishes it).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: recon-calculator-windows
+          name: rt-calculator-windows
           path: dist/*.exe
           retention-days: 14
 
@@ -120,27 +120,27 @@ jobs:
         timeout-minutes: 10
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ./dist/Recon-Calculator-*-linux-amd64.deb
-          xvfb-run -a recon-calculator --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
-          RCALC_APP="/opt/Recon Calculator/recon-calculator" xvfb-run -a npm run test:app
+          sudo apt-get install -y ./dist/RT-Calculator-*-linux-amd64.deb
+          xvfb-run -a rt-calculator --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
+          RTCALC_APP="/opt/RT Calculator/rt-calculator" xvfb-run -a npm run test:app
       - name: The .tar.gz unpacks to an app that works
         timeout-minutes: 10
         run: |
-          mkdir unpacked && tar -xzf dist/Recon-Calculator-*-linux-x64.tar.gz -C unpacked
-          RCALC_APP="$(echo "$PWD"/unpacked/*/recon-calculator)" xvfb-run -a npm run test:app
+          mkdir unpacked && tar -xzf dist/RT-Calculator-*-linux-x64.tar.gz -C unpacked
+          RTCALC_APP="$(echo "$PWD"/unpacked/*/rt-calculator)" xvfb-run -a npm run test:app
       # No FUSE on the runner, so the AppImage unpacks itself to run. A person's computer mounts it instead.
       - name: The AppImage starts and works
         timeout-minutes: 10
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
-          chmod +x dist/Recon-Calculator-*.AppImage
-          xvfb-run -a dist/Recon-Calculator-*.AppImage --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
-          RCALC_APP="$(echo "$PWD"/dist/Recon-Calculator-*.AppImage)" xvfb-run -a npm run test:app
+          chmod +x dist/RT-Calculator-*.AppImage
+          xvfb-run -a dist/RT-Calculator-*.AppImage --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
+          RTCALC_APP="$(echo "$PWD"/dist/RT-Calculator-*.AppImage)" xvfb-run -a npm run test:app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: recon-calculator-linux
+          name: rt-calculator-linux
           path: |
             dist/*.AppImage
             dist/*.deb
@@ -167,15 +167,15 @@ jobs:
         timeout-minutes: 10
         run: |
           for arch in x64 arm64; do
-            hdiutil attach -nobrowse -readonly -mountpoint "/Volumes/rcalc-$arch" dist/Recon-Calculator-*-mac-$arch.dmg
-            codesign --verify --deep --strict "/Volumes/rcalc-$arch/Recon Calculator.app"
+            hdiutil attach -nobrowse -readonly -mountpoint "/Volumes/rtcalc-$arch" dist/RT-Calculator-*-mac-$arch.dmg
+            codesign --verify --deep --strict "/Volumes/rtcalc-$arch/RT Calculator.app"
           done
-          cp -R "/Volumes/rcalc-arm64/Recon Calculator.app" /Applications/
-          RCALC_APP="/Applications/Recon Calculator.app/Contents/MacOS/Recon Calculator" npm run test:app
+          cp -R "/Volumes/rtcalc-arm64/RT Calculator.app" /Applications/
+          RTCALC_APP="/Applications/RT Calculator.app/Contents/MacOS/RT Calculator" npm run test:app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: recon-calculator-mac
+          name: rt-calculator-mac
           path: dist/*.dmg
           retention-days: 14
 
@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: recon-calculator-*
+          pattern: rt-calculator-*
           merge-multiple: true
           path: dist
       - name: Create the release (a tag with a hyphen, such as -alpha.1, is a pre-release)
@@ -206,4 +206,4 @@ jobs:
           cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.AppImage dist/*.deb dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
-            --title "Recon Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+            --title "RT Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md

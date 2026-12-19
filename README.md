@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="ROADMAP.md"><img src="docs/brand/banner.png" width="100%" alt="Recon Calculator by the Recon Towers Dev Department. Exact answers that stay on your computer."></a>
+<a href="ROADMAP.md"><img src="docs/brand/banner.png" width="100%" alt="RT Calculator by the Recon Towers Dev Department. Exact answers that stay on your computer."></a>
 
 <br>
 
@@ -16,7 +16,7 @@
 
 A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is an update check: it asks you the first time, you can switch it off, and all it sends is a request for the list of released versions.)
 
-Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
+RT Calculator is one of the **RT Essentials** apps from the Recon Towers Dev Department, with RT Photos and RT Media Player. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
 > **Status: 1.0, the plain calculator.** The rest of the
@@ -24,16 +24,18 @@ of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Aut
 
 ## Download
 
-Get it from the [releases page](https://github.com/neogentrics/ReconCalculator/releases). Each release has files for Windows, Mac and Linux.
+Get it from the [releases page](https://github.com/neogentrics/rt-calculator/releases). Each release has files for Windows, Mac and Linux.
 
 | File | What it is |
 |---|---|
-| `Recon-Calculator-Setup-<version>.exe` | Windows: installs it for you only |
-| `Recon-Calculator-<version>-Portable.exe` | Windows: nothing to install |
-| `Recon-Calculator-<version>-mac-arm64.dmg`, `-mac-x64.dmg` | Mac: Apple Silicon, and Intel |
-| `Recon-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it |
-| `Recon-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |
-| `Recon-Calculator-<version>-linux-x64.tar.gz` | Linux: unpack and run `recon-calculator` |
+| `RT-Calculator-Setup-<version>.exe` | Windows: installs it for you only |
+| `RT-Calculator-<version>-Portable.exe` | Windows: nothing to install |
+| `RT-Calculator-<version>-mac-arm64.dmg`, `-mac-x64.dmg` | Mac: Apple Silicon, and Intel |
+| `RT-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it |
+| `RT-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |
+| `RT-Calculator-<version>-linux-x64.tar.gz` | Linux: unpack and run `rt-calculator` |
+
+RT Calculator was called Recon Calculator before 1.1.0. It installs as a separate app in its own folder. If you have Recon Calculator, it keeps working and is left alone: keep both, or remove the old one yourself when you are ready. Your history and settings are copied across once, on this computer, the first time RT Calculator starts, and the old copy is never deleted.
 
 The files are not signed, so Windows will warn you: choose **More info**, then **Run anyway**. On a Mac, macOS blocks the first launch because the app is not notarised; allow it once in System Settings, under Privacy & Security.
 
@@ -85,7 +87,7 @@ npm run dist:mac      disk images for Intel and Apple Silicon (on a Mac)
 
 ## Help, security and licence
 
-- Something wrong, or an idea: use an [issue form](https://github.com/neogentrics/ReconCalculator/issues/new/choose). A wrong answer counts: include the sum you typed.
+- Something wrong, or an idea: use an [issue form](https://github.com/neogentrics/rt-calculator/issues/new/choose). A wrong answer counts: include the sum you typed.
 - A security problem goes privately, as [SECURITY.md](SECURITY.md) says.
 - [Contributing](CONTRIBUTING.md): the source is public, but code contributions are by invitation only.
 - [Third-party notices](THIRD_PARTY_NOTICES.md): the open-source parts used, and their licences.

@@ -1,5 +1,5 @@
 'use strict';
-// Recon Calculator: the window, and the files it keeps. The rules this file keeps from the first day:
+// RT Calculator: the window, and the files it keeps. The rules this file keeps from the first day:
 //  - the page is a local file and cannot reach the network (every web request is refused below);
 //  - no page script can use Node, and the window cannot open another window or go to another page.
 // The one request the app itself can make is the update check (update-check.js): off until the person says yes, and it
@@ -11,12 +11,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
+const { copyOnce, oldFolder } = require('./legacy-data');
 const { store } = require('./store');
 const updates = require('./update-check');
 const { place, MIN } = require('./window-state');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
-const SMOKE = process.argv.includes('--smoke') || Boolean(process.env.RCALC_SMOKE);
+const SMOKE = process.argv.includes('--smoke') || Boolean(process.env.RTCALC_SMOKE);
 
 // A second lock under the refusal below: no name resolves, so nothing Chromium does on its own can find a server.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
@@ -34,8 +35,8 @@ function menu(settings) {
     send: (command, value) => window()?.webContents.send('menu', command, value),
     about: () => dialog.showMessageBox(window(), {
       type: 'info',
-      title: 'About Recon Calculator',
-      message: `Recon Calculator ${version}`,
+      title: 'About RT Calculator',
+      message: `RT Calculator ${version}`,
       detail: 'A private calculator. It sends nothing anywhere, except a request for the list of versions if you turn on update checks.\nBy the Recon Towers Dev Department.',
     }),
     themes: themeList(),
@@ -56,7 +57,7 @@ function remember(win, files) {
     try {
       files.saveWindow({ bounds, display: { id, bounds: monitor }, maximized: win.isMaximized() });
     } catch (err) {
-      console.error(`rcalc: the window's place could not be saved: ${err.message}`);
+      console.error(`rtcalc: the window's place could not be saved: ${err.message}`);
     }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 500); };
@@ -69,7 +70,7 @@ const SETTINGS_FILTER = [{ name: 'Settings file', extensions: ['json'] }];
 /** Save the choices where the person says. Returns what to tell them, or null when they changed their mind. */
 async function exportSettings(event, settings) {
   const from = BrowserWindow.fromWebContents(event.sender);
-  const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Export Settings', defaultPath: 'Recon Calculator settings.json', filters: SETTINGS_FILTER });
+  const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Export Settings', defaultPath: 'RT Calculator settings.json', filters: SETTINGS_FILTER });
   if (canceled || !filePath) return null;
   try {
     fs.writeFileSync(filePath, settingsFile.pack(settings));
@@ -87,14 +88,18 @@ async function importSettings(event) {
   try {
     const tooBig = fs.statSync(filePaths[0]).size > settingsFile.MAX_BYTES;
     const settings = tooBig ? null : settingsFile.unpack(fs.readFileSync(filePaths[0], 'utf8'));
-    return settings ? { settings, message: 'Settings imported.' } : { message: 'That file isn’t Recon Calculator settings.' };
+    return settings ? { settings, message: 'Settings imported.' } : { message: 'That file isn’t RT Calculator settings.' };
   } catch (err) {
     return { message: `That file could not be read: ${err.message}` };
   }
 }
 
 function open() {
-  const files = store(app.getPath('userData'));
+  // From 1.1.0 the app is called RT Calculator: bring its history and settings over from the Recon Calculator folder, once.
+  // The old folder is only read. A file that could not be copied is read from there for this session.
+  const old = oldFolder({ appData: app.getPath('appData'), userData: app.getPath('userData'), name: app.getName(), packaged: app.isPackaged, env: process.env });
+  const legacy = copyOnce({ from: old, to: app.getPath('userData') });
+  const files = store(app.getPath('userData'), { from: old, names: legacy.failed });
   // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     done({ cancel: !/^(file|devtools|chrome-extension):/i.test(details.url) });
@@ -128,7 +133,7 @@ function open() {
     ...bounds,
     minWidth: MIN.width,
     minHeight: MIN.height,
-    title: 'Recon Calculator',
+    title: 'RT Calculator',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   // Asked a second time: on Windows, a window made on a monitor with another scale can come out the wrong size.
@@ -147,7 +152,7 @@ function open() {
         check();
         setTimeout(() => done(false), 20000);
       })`);
-      console.log(ok ? 'rcalc: window loaded' : 'rcalc: window loaded but the page did not start');
+      console.log(ok ? 'rtcalc: window loaded' : 'rtcalc: window loaded but the page did not start');
       app.exit(ok ? 0 : 1);
     });
   }

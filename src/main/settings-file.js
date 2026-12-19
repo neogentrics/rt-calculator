@@ -4,17 +4,19 @@
 
 const KEYS = ['theme', 'look', 'digits', 'decimal', 'thousands', 'keepHistory', 'historyOpen', 'largeText'];
 const MAX_BYTES = 100000;
+// Files exported before 1.1.0 say 'Recon Calculator' (the app's old name); they still import.
+const NAMES = ['RT Calculator', 'Recon Calculator'];
 
 const pick = (from) => Object.fromEntries(KEYS.filter((key) => Object.hasOwn(from, key)).map((key) => [key, from[key]]));
 
-const pack = (settings) => `${JSON.stringify({ app: 'Recon Calculator', kind: 'settings', version: 1, settings: pick(settings) }, null, 2)}\n`;
+const pack = (settings) => `${JSON.stringify({ app: 'RT Calculator', kind: 'settings', version: 1, settings: pick(settings) }, null, 2)}\n`;
 
 /** The choices in an exported file, or null when the text is not one. */
 function unpack(text) {
   if (text.length > MAX_BYTES) return null;
   try {
     const data = JSON.parse(text.replace(/^﻿/, ''));        // Notepad may add the mark
-    const ours = data?.app === 'Recon Calculator' && data.kind === 'settings' && data.settings && typeof data.settings === 'object';
+    const ours = NAMES.includes(data?.app) && data.kind === 'settings' && data.settings && typeof data.settings === 'object';
     return ours ? pick(data.settings) : null;
   } catch {
     return null;

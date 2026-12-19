@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [roadmap](https://github.com/neogentrics/ReconCalculator/blob/main/ROADMAP.md) first: your idea may already be planned. Ideas are read, but nothing is promised.
+        Check the [roadmap](https://github.com/neogentrics/rt-calculator/blob/main/ROADMAP.md) first: your idea may already be planned. Ideas are read, but nothing is promised.
   - type: textarea
     id: want
     attributes:

@@ -22,7 +22,7 @@ const HELPER = path.join('out', 'targets', 'nsis', 'nsisUtil.js');
 const CALL = /^[ \t]*WinShell::.*\r?\n/gm;
 
 const ELEVATE_FROM = 'let isPackElevateHelper = target.options.packElevateHelper;';
-const ELEVATE_TO = 'let isPackElevateHelper = target.isPortable ? false : target.options.packElevateHelper;      // Recon Calculator: scripts/trim-installer.cjs';
+const ELEVATE_TO = 'let isPackElevateHelper = target.isPortable ? false : target.options.packElevateHelper;      // changed by scripts/trim-installer.cjs';
 
 /** The text without its lines that call WinShell. */
 const strip = (text) => text.replace(CALL, '');
@@ -62,7 +62,7 @@ function main(check) {
     console.log(removed ? `installer: ${removed} WinShell calls taken out, and elevate.exe left out of the portable file` : 'installer: already trimmed');
     return;
   }
-  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-builder-'));
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-builder-'));
   try {
     fs.cpSync(path.join(BUILDER, TEMPLATES), path.join(copy, TEMPLATES), { recursive: true });
     fs.mkdirSync(path.dirname(path.join(copy, HELPER)), { recursive: true });

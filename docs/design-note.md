@@ -1,4 +1,4 @@
-# Design note: how Recon Calculator is built
+# Design note: how RT Calculator is built
 
 Written 1 December 2026 by the Dev Department, with the [roadmap](../ROADMAP.md). For each main choice: the options, what each costs, and the pick with its reason. The owner accepted all the picks on 7 December 2026 ([decisions](decisions.md)) and said to start building. Licence facts were read from the package registries on 1 December 2026 (npm's and PyPI's own licence fields) and are marked **check** where step zero must confirm them from the real files shipped. This is not legal advice.
 
@@ -15,8 +15,8 @@ A calculator is trusted with real numbers: a salary, a loan, a tax figure. So th
 
 | Option | For | Against |
 |---|---|---|
-| **Electron with plain JavaScript, like the other suite apps** (pick) | The shared themes (`recon-theme`) are CSS and load as they are, with the same sync-script-and-lock method as RT Audio Studio, so the skeleton already works with v0.4.0. Maths in JavaScript is well served by free libraries (section 2). One stack to learn, and the same CI, installers and updater as the suite. A phone version can share the web code (the Reader's phone plan uses Capacitor). | Electron's installer is large (around 100 MB or more; **check** with step zero's installer test). Not the stack of Recon Media Player. |
-| C# with Avalonia, like Recon Media Player | The owner knows C#. Small and fast to start. | The themes are CSS, so a converter would be needed (the Media Player plan already asks the theme session for a `tokens.json` for this). The .NET maths libraries are weaker (nothing close to SymPy that is permissively licensed, as far as we found: **check**). Step-by-step displays are typeset maths, which the web does well. |
+| **Electron with plain JavaScript, like the other suite apps** (pick) | The shared themes (`recon-theme`) are CSS and load as they are, with the same sync-script-and-lock method as RT Audio Studio, so the skeleton already works with v0.4.0. Maths in JavaScript is well served by free libraries (section 2). One stack to learn, and the same CI, installers and updater as the suite. A phone version can share the web code (the Reader's phone plan uses Capacitor). | Electron's installer is large (around 100 MB or more; **check** with step zero's installer test). Not the stack of RT Media Player. |
+| C# with Avalonia, like RT Media Player | The owner knows C#. Small and fast to start. | The themes are CSS, so a converter would be needed (the Media Player plan already asks the theme session for a `tokens.json` for this). The .NET maths libraries are weaker (nothing close to SymPy that is permissively licensed, as far as we found: **check**). Step-by-step displays are typeset maths, which the web does well. |
 | A web page only (a PWA) | Nothing to install, a phone for free. | The "nothing leaves the computer" promise is harder to prove and sell in a browser tab; it would not be a desktop app. |
 | Python (SymPy directly) with a desktop toolkit | SymPy with no bridge. | A new stack for the suite, and the packaged Python adds the same weight as Pyodide. |
 

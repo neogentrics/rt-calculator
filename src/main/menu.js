@@ -9,7 +9,7 @@ const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'],
 function menuTemplate({ send, about, themes, settings, version, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click: () => send(id), ...extra });
   const preferences = item('preferences', 'Preferences…', 'CmdOrCtrl+,');
-  const aboutItem = { id: 'about', label: `About Recon Calculator ${version}`, click: about };
+  const aboutItem = { id: 'about', label: `About RT Calculator ${version}`, click: about };
   const chosen = settings.theme || 'auto';
   // Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that has none, which would show a
   // theme chosen in every group.
@@ -21,7 +21,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
 
   return [
     ...(mac ? [{
-      label: 'Recon Calculator',
+      label: 'RT Calculator',
       submenu: [aboutItem, { type: 'separator' }, preferences, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }],
     }] : []),
     {

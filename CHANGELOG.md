@@ -4,6 +4,18 @@
 
 Nothing yet.
 
+### 1.1.0 (the rename, not yet released)
+
+- Changed: the app is now **RT Calculator** (it was Recon Calculator), one of the RT Essentials apps with RT Photos and RT Media Player. The window title, About, menus, Help, README and the other docs, the installer and its shortcuts, the package name and the repository address (`neogentrics/rt-calculator`) all say so. The names recon-core and recon-theme are not changed.
+- Changed: new app id (`com.neogentrics.calculator`, in the Reader's pattern) and install folder (`RT Calculator`), so it installs as a separate app. An installed Recon Calculator keeps its folder, app id, shortcuts and update feed and keeps working; the new installer never touches, moves or removes it. The first screen of the Windows installer, the release notes and the README say so. Nothing here retires the old install (see the ROADMAP, Later).
+- Changed: file names are `RT-Calculator-Setup-<version>.exe`, `RT-Calculator-<version>-Portable.exe`, `RT-Calculator-<version>-mac-<arch>.dmg` and `RT-Calculator-<version>-linux-<arch>.<ext>`. The update check asks `rt-calculator`'s releases.
+- Added: the first start copies settings, history and the window place once, offline, from the Recon Calculator folder (src/main/legacy-data.js). The old folder is only read, never changed or deleted; a file that can't be copied is read from the old folder for that session.
+- Changed: the update check follows GitHub's forward for a renamed repository (a 301 to `api.github.com/repositories/<number>/releases`: same host, https, that path only, at most 3 hops) and refuses any other redirect. Recon Calculator 1.0.1 and earlier do not follow it, so they will not show a notice for 1.1.0.
+- Added: checks (`test/coexist.test.cjs`) that this app keeps its own app id, name, shortcuts and folders, claims no file types or web-address handlers, and never changes or removes anything in the old Recon Calculator folder.
+- Changed: settings files now say `RT Calculator`; files exported by Recon Calculator still import.
+- Changed: the test and build settings named `RCALC_*` are now `RTCALC_*`.
+- Not changed: the old release notes and the entries below, which say what was true then.
+
 ### 1.0.1 (16 December 2026)
 
 - Fixed: the third-party notices list the libraries the Linux AppImage carries, with their licences (libindicator is GPL 3), the exact versions of libindicator and libappindicator, and where their source is. WinShell and `elevate.exe`, which the build takes out, are no longer listed.

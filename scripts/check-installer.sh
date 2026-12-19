@@ -3,8 +3,8 @@
 # scripts/trim-installer.cjs). Run after npm run dist:win. SEVENZIP names the 7-Zip program (default: 7z).
 set -euo pipefail
 zip="${SEVENZIP:-7z}"
-setup=$(ls dist/Recon-Calculator-Setup-*.exe)
-portable=$(ls dist/Recon-Calculator-*-Portable.exe)
+setup=$(ls dist/RT-Calculator-Setup-*.exe)
+portable=$(ls dist/RT-Calculator-*-Portable.exe)
 look=$(mktemp -d)
 trap 'rm -rf "$look"' EXIT
 
