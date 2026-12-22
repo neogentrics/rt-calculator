@@ -20,11 +20,11 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "smoke": "node scripts/smoke.cjs",
-    "theme:check": "node scripts/theme-sync.mjs v0.6.0 --check",
+    "theme:check": "node scripts/theme-sync.mjs v0.7.0 --check",
     "core:check": "node scripts/core-sync.mjs v0.7.0 --check && node scripts/core-main-sync.mjs v0.7.0 --check",
     "test:looks": "node test/looks/looks.e2e.cjs",
     "sums:check": "python3 scripts/make-sums.py --check",
-    "test:app": "node test/app.e2e.cjs && node test/update.e2e.cjs && node test/rename.e2e.cjs",
+    "test:app": "node test/app.e2e.cjs && node test/update.e2e.cjs && node test/appearance.e2e.cjs && node test/rename.e2e.cjs",
     "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --x64 --publish never"

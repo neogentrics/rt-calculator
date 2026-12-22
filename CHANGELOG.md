@@ -4,14 +4,18 @@
 
 Nothing yet.
 
-### 1.1.1 (updates install themselves)
+### 1.1.1 (updates install themselves, and the typefaces)
 
 - Added: the shared updater from recon-core v0.7.0 (`src/main/core/updater/`, locked by `core-main.lock`, taken in with `scripts/core-main-sync.mjs`). An installed Windows app and a Linux AppImage download an update in the background and offer **Restart to update** on the shared card (quit first, so nothing is lost; if the person never presses it, it installs when the app is next quit); the portable file, the `.deb`, the `.tar.gz` and the Mac app are told and given the download page. Help gets **Restart to Update (version)** when one is ready.
 - Changed: still off until the person says yes. The first-time question and the switch in Preferences say what is now downloaded; the scheduled checks are held back until the answer is yes (`src/main/updates.js`), and **Check for Updates** still asks once whatever the switch says.
 - Changed: the network locks let exactly one thing through, the updater's own requests (no page behind them) to GitHub's hosts over https (`updates.allowRequest`, and the name-lookup rules in `updates.RESOLVER_RULES`); a page still gets its own files and nothing else. Tests and a probe on the real Electron prove both sides.
 - Changed: the old update check (`src/main/update-check.js`, which only told) is gone. Its tests went with it; `test/updates.test.cjs` and the rewritten `test/update.e2e.cjs` cover the new one (a made-up updater stands in for GitHub, set by `RTCALC_UPDATE_FAKE` in a copy that is not packaged; `RTCALC_DISABLE_UPDATES` turns updates off).
 - Added: the build publishes the update feeds (`latest.yml`, `latest-linux.yml`, the installer's `.blockmap`), CI fails if they are missing or name another version, and the release carries them.
-- Added: electron-updater and its libraries in `THIRD_PARTY_NOTICES.md`, with their licences (MIT, ISC, BlueOak-1.0.0 and the Python Software Foundation licence for argparse).
+- Changed: the shared theme is recon-theme v0.7.0 (`theme.lock`, taken in with `scripts/theme-sync.mjs`, which now also fills sub-folders). `fonts.css` follows `theme.css`; `backdrop.css` and `picker.css` follow the looks; `buttons.css` is still last. Every look is now carried behind the whole window (the body). No element is marked `class="screen"`: the calculator has no separate full-window screen (Preferences and Help are dialogs, and marking the main area hid the Glass desk behind it and failed the contrast test).
+- Added: one shared picker in Preferences replaces the Theme and Look boxes, with the colours (and this app's own **Auto**), the looks, Crystal's blue version, and the typefaces: this app's three (sans serif, serif, monospace; the saved names `sans`, `serif`, `mono` still work), the theme's own, and six that ship with the app (Atkinson Hyperlegible Next, Lexend, OpenDyslexic, Inter, Literata, JetBrains Mono). The typeface is used on the display, the answer and the keys.
+- Added: a person can add a font file (woff2, woff, ttf or otf, 5 MB, up to 40). It is checked, kept as a plain file in the app's own data folder (`fonts`, through `createFolderStorage` and four handlers, `fonts:list|read|write|remove`), and put back at the next start. It stays on that computer: a settings file names no added font. The Content-Security-Policy now allows `font-src 'self'`; the window still reaches nothing outside.
+- Changed: the page is a module (`<script type="module">`) so it can import the shared picker. The saved settings gain `crystal` and `font`; an unknown value falls back as before. `test/appearance.e2e.cjs` is new; the contrast test now reads the looks from `looks.json`.
+- Added: the six typefaces, each under the SIL Open Font License 1.1, and electron-updater and its libraries in `THIRD_PARTY_NOTICES.md`, with their licences (MIT, ISC, BlueOak-1.0.0 and the Python Software Foundation licence for argparse).
 
 ### 1.1.0 (19 December 2026, the rename)
 

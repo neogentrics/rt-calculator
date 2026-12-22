@@ -10,6 +10,7 @@
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
 const { copyOnce, oldFolder } = require('./legacy-data');
@@ -33,6 +34,12 @@ function themeList() {
   return JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8'));
 }
 
+/** The three lists the shared picker is drawn from: the themes, the looks and the typefaces (recon-theme 0.7). */
+function appearance() {
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, name), 'utf8'));
+  return { themes: themeList(), looks: read('looks.json'), fonts: read('fonts.json') };
+}
+
 /** Built again whenever the settings are saved, so the ticks match what is on screen. */
 function menu(settings) {
   const window = () => BrowserWindow.getAllWindows()[0];
@@ -46,6 +53,7 @@ function menu(settings) {
       detail: 'A private calculator. It sends nothing anywhere, except to GitHub for the list of versions, and the update itself, if you turn on update checks.\nBy the Recon Towers Dev Department.',
     }),
     themes: themeList(),
+    looks: appearance().looks,
     settings,
     version,
     restart: heard.state === 'ready' ? heard.version : null,
@@ -117,7 +125,15 @@ function open() {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
   menu(files.settings());
-  ipcMain.handle('themes', () => themeList());
+  ipcMain.handle('appearance', () => appearance());
+  // The fonts a person adds live in one folder inside this app's own data folder. The folder side checks every file again.
+  let fontFolder = null;
+  const fonts = () => (fontFolder ||= import(pathToFileURL(path.join(SHARED, 'fonts-folder.mjs')).href)
+    .then(({ createFolderStorage }) => createFolderStorage(path.join(app.getPath('userData'), 'fonts'))));
+  ipcMain.handle('fonts:list', async () => (await fonts()).list());
+  ipcMain.handle('fonts:read', async (event, id) => (await fonts()).read(id));
+  ipcMain.handle('fonts:write', async (event, meta, bytes) => (await fonts()).write(meta, new Uint8Array(bytes)));
+  ipcMain.handle('fonts:remove', async (event, id) => (await fonts()).remove(id));
   ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), version: app.getVersion() }));
   ipcMain.handle('save-settings', (event, settings) => { menu(settings); return files.saveSettings(settings); });
   ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));

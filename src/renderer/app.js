@@ -1,13 +1,19 @@
-'use strict';
 // The screens: the keys and the keyboard, the answer, memory, history, copy, and the shared look.
 // All arithmetic is engine.js; nothing here works with a float. One rule above the rest: the answer on screen always
 // belongs to the sum on screen, so any change to the sum takes the old answer away.
 // From recon-theme's docs/adopting.md: no theme id is written here; "Auto" is this app's own first choice; a saved
 // name moves once (the marker below), never on every start.
+import { mountPicker, applyChoice } from './shared/theme/picker.js';
+import { createUserFonts } from './shared/theme/fonts-user.js';
+
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const LOOKS = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
+let lookIds = [];          // the ids in looks.json, read at start: no look is named in this file
+let lists;                 // { themes, looks, fonts }: themes.json, looks.json and fonts.json
+let picker;                // the shared picker in Preferences (recon-theme 0.7)
+let userFonts;             // the fonts the person added
+const FONT = /^(user:)?[\w .()-]{1,100}$/u;     // what a saved typeface name may look like; the picker's list decides which are real
 const DECIMALS = ['point', 'comma'];
 const THOUSANDS = ['none', 'mark', 'space'];
 const EXAMPLE = '12.5% of 80 + 3';
@@ -36,9 +42,8 @@ function applyLook(list) {
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const id = settings.theme === 'auto' ? list.themes.find((t) => t.tone === (dark ? 'dark' : 'light')).id : settings.theme;
   const theme = list.themes.find((t) => t.id === id);
-  root.dataset.theme = theme.id;
-  root.dataset.tone = theme.tone;
-  root.dataset.surface = theme.flat ? 'solid' : settings.look;     // High Contrast takes no finish
+  // applyChoice sets the theme, tone, finish, Crystal's blue version and the typeface. High Contrast takes no finish.
+  applyChoice(root, { theme: theme.id, look: theme.flat ? 'solid' : settings.look, crystal: settings.crystal, font: settings.font }, lists, userFonts);
 }
 
 /** Each choice from `raw` that makes sense, and otherwise the one in `current`. Used for the saved file and imports. */
@@ -50,7 +55,9 @@ function clean(raw, current, list) {
     // The saved name goes through the one function; the marker is saved, so a later release never switches a person back.
     theme: named ? resolveTheme(raw.theme, list) : current.theme,
     themeNamesMoved: Math.max(MOVED, Number(raw.themeNamesMoved) || 0),
-    look: one(raw.look, LOOKS, current.look),
+    look: one(raw.look, lookIds, current.look),
+    crystal: flag(raw.crystal, current.crystal),
+    font: typeof raw.font === 'string' && FONT.test(raw.font) ? raw.font : current.font,
     digits: one(raw.digits, DIGITS, current.digits),
     decimal: one(raw.decimal, DECIMALS, current.decimal),
     thousands: one(raw.thousands, THOUSANDS, current.thousands),
@@ -384,7 +391,8 @@ const drawTextSize = () => { document.documentElement.dataset.text = settings.la
 
 /** Put every choice on screen. */
 function apply(list) {
-  for (const name of ['theme', 'look', 'digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
+  for (const name of ['digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
+  picker.update({ theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font });
   $('large-text').checked = settings.largeText;
   $('update-check').checked = settings.updateCheck === true;
   drawTextSize();
@@ -510,12 +518,19 @@ function closeOnOutsideClick(dialog) {
   });
 }
 
-/** A menu command. Theme and Look go through the same boxes as in Preferences. */
+/** The person chose a theme, a look, Crystal's blue version or a typeface (in the picker, or from the View menu). */
+function choose(choice) {
+  Object.assign(settings, choice);
+  if (settings.look !== 'crystal') settings.crystal = false;
+  saveSettings();
+  applyLook(lists.themes);
+  picker.update({ theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font });
+}
+
+/** A menu command. Theme and Look go through the same picker as in Preferences. */
 function onMenu(command, value) {
-  if (command === 'theme' || command === 'look') {
-    $(command).value = value;
-    $(command).dispatchEvent(new Event('change'));
-  } else if (command === 'preferences') show('prefs');
+  if (command === 'theme' || command === 'look') choose({ [command]: value });
+  else if (command === 'preferences') show('prefs');
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
   else if (command === 'large-text') $('large-text').click();
@@ -526,27 +541,28 @@ function onMenu(command, value) {
 // ---- Start
 
 async function start() {
-  const [list, saved] = await Promise.all([window.calc.themes(), window.calc.load()]);
-  const picker = $('theme');
-  const lookPicker = $('look');
-  picker.append(new Option('Auto (system)', 'auto'));
-  for (const group of list.groups) {
-    const members = list.themes.filter((t) => t.group === group.id);
-    if (!members.length) continue;
-    const heading = document.createElement('optgroup');
-    heading.label = group.label;
-    for (const t of members) heading.append(new Option(t.label, t.id));
-    picker.append(heading);
-  }
+  const [loaded, saved] = await Promise.all([window.calc.appearance(), window.calc.load()]);
+  lists = loaded;
+  const list = lists.themes;
+  lookIds = lists.looks.looks.map((l) => l.id);
+  // The fonts a person added are put back before the first screen. One that no longer loads is skipped, not an error.
+  userFonts = createUserFonts({ storage: window.reconFonts });
+  await userFonts.loadAll().catch(() => {});
   for (const n of DIGITS) $('digits').append(new Option(String(n), String(n)));
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false,
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false,
   };
   settings = clean(was, first, list);
   sums = saved.history;
   saveSettings();
+  picker = mountPicker($('appearance-picker'), {
+    themes: lists.themes, looks: lists.looks, fonts: lists.fonts, userFonts,
+    choice: { theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font },
+    auto: { id: 'auto', label: 'Auto (system)' },        // this app's own first choice: follow the system
+    onChange: (choice) => choose({ theme: choice.theme, look: choice.look, crystal: choice.crystal, font: choice.font }),
+  });
 
   $('version').textContent = `Version ${saved.version}`;
   showSection(prefsSection);
@@ -558,8 +574,6 @@ async function start() {
   $('settings-export').addEventListener('click', exportSettings);
   $('settings-import').addEventListener('click', () => importSettings(list));
 
-  picker.addEventListener('change', () => { settings.theme = picker.value; saveSettings(); applyLook(list); });
-  lookPicker.addEventListener('change', () => { settings.look = lookPicker.value; saveSettings(); applyLook(list); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyLook(list));
   $('digits').addEventListener('change', () => {
     settings.digits = Number($('digits').value);
