@@ -53,6 +53,9 @@ const prefs = async (fn, section = 'appearance') => {
   await win.click('#prefs-close');
 };
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
+// The shared picker (recon-theme 0.7): three groups of radio buttons in Preferences, named Colours, Look and Typeface.
+const radio = (group, value) => win.locator(`.rt-picker [role="radiogroup"][aria-label="${group}"] [data-value="${value}"]`);
+const picked = async (group, value) => (await radio(group, value).getAttribute('aria-checked')) === 'true';
 
 (async () => {
   await launch();
@@ -202,16 +205,17 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.click('.history-item >> nth=1');
     assert.equal(await sum(), '0.1+0.2');
     assert.equal(await answer(), '0.3');
-    const theme = await win.$$eval('#theme option', (options) => options.at(-1).value);
+    const theme = await win.evaluate(async () => (await window.calc.appearance()).themes.themes.at(-1).id);
     await prefs(async () => {
-      await win.selectOption('#theme', theme);
-      await win.selectOption('#look', 'glass');
+      await radio('Colours', theme).click();
+      await radio('Look', 'glass').click();
     });
     await app.close();
     await launch();
     assert.deepEqual(await history(), ['1/7 | ≈ 0.1428571429', '0.1+0.2 | = 0.3']);
-    assert.equal(await win.inputValue('#theme'), theme);
-    assert.equal(await win.inputValue('#look'), 'glass');
+    assert.equal(await picked('Colours', theme), true);
+    assert.equal(await picked('Look', 'glass'), true);
+    assert.equal(await win.evaluate(() => document.documentElement.dataset.surface), 'glass');
     assert.deepEqual(fs.readdirSync(profile).filter((name) => /^(settings|history)\.json/.test(name)).sort(), ['history.json', 'settings.json']);
   });
 
@@ -239,20 +243,15 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.deepEqual(shown.names.slice(-4), ['File', 'Edit', 'View', 'Help']);
     await menu('theme:auto');
     await menu('look:metallic');
-    await win.waitForFunction(() => document.getElementById('theme').value === 'auto' && document.documentElement.dataset.surface === 'metallic');
+    await win.waitForFunction(() => document.querySelector('.rt-picker [data-value="auto"]').getAttribute('aria-checked') === 'true' && document.documentElement.dataset.surface === 'metallic');
     await menu('help');
     await win.waitForSelector('#help[open]');
     await menu('preferences');
     await win.waitForSelector('#prefs[open]');
     await tab('appearance');
     assert.equal(await win.$$eval('dialog[open]', (d) => d.length), 1, 'one dialog at a time');
-    const room = await win.$eval('#theme', (select) => {
-      const pen = document.createElement('canvas').getContext('2d');
-      pen.font = getComputedStyle(select).font;
-      const longest = Math.max(...[...select.options].map((o) => pen.measureText(o.textContent).width));
-      return select.clientWidth - longest;
-    });
-    assert.ok(room >= 24, `room left beside the words and the arrow: ${room}`);
+    const room = await win.$eval('#appearance-picker', (picker) => picker.closest('.prefs-panes').clientWidth - picker.scrollWidth);
+    assert.ok(room >= 0, `the picker does not fit its pane by ${-room} px`);
     await win.click('#prefs-close');
     const bar = await win.$eval('.toolbar', (el) => el.getBoundingClientRect().height);
     assert.ok(bar < 60, `the bar is ${bar} high`);
@@ -312,7 +311,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       await tab('numbers');
       await win.selectOption('#digits', '4');
       await tab('appearance');
-      await win.selectOption('#look', 'metallic');
+      await radio('Look', 'metallic').click();
     });
     await answerDialogs(file);
     await menu('settings-export');
@@ -323,7 +322,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await prefs(async () => {
       await win.click('#settings-import');
       await said('prefs-said', 'Settings imported.');
-      assert.deepEqual([await win.inputValue('#digits'), await win.inputValue('#decimal'), await win.inputValue('#look')], ['6', 'comma', 'metallic'], 'a value nobody knows is left as it was');
+      assert.deepEqual([await win.inputValue('#digits'), await win.inputValue('#decimal'), await picked('Look', 'metallic')], ['6', 'comma', true], 'a value nobody knows is left as it was');
     }, 'file');
     fs.writeFileSync(file, 'not settings');
     await menu('settings-import');
@@ -447,16 +446,18 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     }));
     const height = () => win.$eval('#prefs', (d) => d.getBoundingClientRect().height);
     assert.deepEqual(await state(), { selected: ['prefs-tab-appearance'], shown: ['prefs-pane-appearance'], focus: 'prefs-tab-appearance' });
-    assert.equal(await win.$eval('#prefs-panes', (p) => p.scrollHeight - p.clientHeight), 0, 'in a tall window nothing scrolls');
+    // Appearance holds the shared picker (colours, looks, typefaces), which is long: it fills the window and scrolls.
     const heights = { appearance: await height() };
+    assert.ok(await win.$eval('#prefs', (d) => d.getBoundingClientRect().bottom <= window.innerHeight && d.getBoundingClientRect().top >= 0), 'the picker’s section stays on the screen');
     await win.keyboard.press('ArrowDown');
     assert.deepEqual((await state()).shown, ['prefs-pane-numbers']);
+    assert.equal(await win.$eval('#prefs-panes', (p) => p.scrollHeight - p.clientHeight), 0, 'in a tall window a short section does not scroll');
     heights.numbers = await height();
     await win.keyboard.press('End');
     assert.deepEqual(await state(), { selected: ['prefs-tab-file'], shown: ['prefs-pane-file'], focus: 'prefs-tab-file' });
     heights.file = await height();
     assert.equal(new Set(Object.values(heights).map(Math.round)).size > 1, true, `the window follows its section: ${JSON.stringify(heights)}`);
-    assert.ok(Math.max(...Object.values(heights)) < 520, 'and is not stretched to the screen');
+    assert.ok(Math.max(heights.numbers, heights.file) < 520, 'and a short section is not stretched to the screen');
     await win.keyboard.press('ArrowDown');
     assert.deepEqual((await state()).shown, ['prefs-pane-appearance'], 'the list goes round');
 
@@ -490,16 +491,17 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   });
 
   await step('Crystal is a look, buttons stand apart from what is behind them, and buttons.css loads after everything else', async () => {
-    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-7)), ['crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css']);
+    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-8)), ['neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']);
+    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(0, 2)), ['theme.css', 'fonts.css'], 'fonts.css after theme.css');
     assert.ok(await win.$eval('head', (head) => head.querySelector('link[href$="style.css"]').compareDocumentPosition(head.querySelector('link[href$="buttons.css"]')) & Node.DOCUMENT_POSITION_FOLLOWING), 'after our own styles');
-    assert.deepEqual(await win.$$eval('#look option', (options) => options.map((o) => o.value)), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
+    assert.deepEqual(await win.$$eval('.rt-picker [role="radiogroup"][aria-label="Look"] [role="radio"]', (options) => options.map((o) => o.dataset.value)), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
     const apart = () => win.evaluate(() => {
       const paint = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
       return [paint('.key[data-insert="7"]'), paint('.keypad')];
     });
     for (const look of ['solid', 'crystal']) {
       await menu(`look:${look}`);
-      await win.waitForFunction((l) => document.documentElement.dataset.surface === l && document.getElementById('look').value === l, look);
+      await win.waitForFunction((l) => document.documentElement.dataset.surface === l && document.querySelector('.rt-picker [role="radiogroup"][aria-label="Look"] [data-value="' + l + '"]').getAttribute('aria-checked') === 'true', look);
       const [key, behind] = await apart();
       assert.notEqual(key, behind, `a key has a colour of its own in ${look}`);
     }

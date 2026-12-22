@@ -19,7 +19,7 @@ const root = path.join(__dirname, '..', '..');
 const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/themes.json'), 'utf8')).themes;
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
-const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
+const SURFACES = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/looks.json'), 'utf8')).looks.map((l) => l.id);     // from looks.json: none is named here
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -35,7 +35,7 @@ const SCREENS = {
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
   // Preferences, one screen for each section (the others are hidden while one is on show).
-  prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'preferences labels': '#prefs-pane-appearance label', 'preferences boxes': '#prefs-pane-appearance select', 'preferences close': '#prefs-close' },
+  prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'picker headings': '#prefs-pane-appearance .rt-sec h3', 'picker group names': '#prefs-pane-appearance .rt-group', 'picker choices': '#prefs-pane-appearance .rt-name', 'picker notes': '#prefs-pane-appearance .rt-note, #prefs-pane-appearance .rt-blurb', 'preferences close': '#prefs-close' },
   prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
   prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
   help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd' },

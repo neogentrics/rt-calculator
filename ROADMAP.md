@@ -23,7 +23,7 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Every release must:** install on a clean computer with nothing else set up, keep your history when it updates, pass its automated tests on Windows, Mac and Linux, pass the contrast and button-name checks in every theme and every look, work from the keyboard alone, never send anything over the internet unless that release's own page says which feature does and the person turned it on, and ship with an up-to-date `THIRD_PARTY_NOTICES.md`.
 
-**Next update: recon-theme v0.5.0** 🙋 (owner's rule, 8 December 2026). The very next release takes it, and none goes out without it: link `theme/buttons.css` after the app's own styles and the looks, check this app's own button class names against it, and offer Crystal, the fourth look, wherever the looks are listed. Planned, not started. Details are under "Theme v0.5.0" in `docs/app-suite.md` in rt-markdown-reader.
+**Update 1.1.1 (22 December 2026):** the shared updater from recon-core v0.7.0 (an installed copy updates itself, still opt-in) and recon-theme v0.7.0 (the shared picker, six typefaces and add-your-own font, looks behind every screen). Ready in the 1.1.1 pull request; see `docs/releases/v1.1.1.md`. Retiring the old Recon Calculator install through an update is a later, separate release.
 
 **Renamed (owner's decision, 18 December 2026):** the app is RT Calculator, one of the RT Essentials apps. That rename is release **1.1.0**, so the releases planned below as v1.1 onward are each one minor number later than written here (scientific and units become 1.2, and so on). The tables are not renumbered yet.
 

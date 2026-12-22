@@ -3,10 +3,10 @@
 // menu (in the app menu on a Mac). There is no Reload and no link to a web page. The page does the work: a command
 // is sent to it by name.
 
-const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal'], ['neon', 'Neon Glow'], ['matte', 'Matte'], ['retro', 'Retro CRT'], ['holographic', 'Holographic'], ['carbon', 'Carbon']];
+// The looks come from the shared looks.json (passed in by main.js), so none is named here.
 
 /** `send(command, value)` tells the page; `settings` ticks the chosen theme and look. */
-function menuTemplate({ send, about, themes, settings, version, mac = false }) {
+function menuTemplate({ send, about, themes, looks: lookList, settings, version, restart = null, onRestart, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click: () => send(id), ...extra });
   const preferences = item('preferences', 'Preferences…', 'CmdOrCtrl+,');
   const aboutItem = { id: 'about', label: `About RT Calculator ${version}`, click: about };
@@ -17,7 +17,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
   const groups = themes.groups
     .map((g) => ({ label: g.label, submenu: themes.themes.filter((t) => t.group === g.id).map((t) => theme(t.id, t.label)) }))
     .filter((g) => g.submenu.length);
-  const looks = LOOKS.map(([id, label]) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
+  const looks = lookList.looks.map(({ id, label }) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
 
   return [
     ...(mac ? [{
@@ -62,6 +62,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
       label: '&Help',
       submenu: [
         item('help', 'Help Center', 'F1'),
+        ...(restart ? [{ id: 'update-restart', label: `Restart to Update (${restart})`, click: onRestart }] : []),
         item('update-now', 'Check for Updates…'),
         ...(mac ? [] : [{ type: 'separator' }, aboutItem]),
       ],
