@@ -69,7 +69,7 @@ The versions of the first two were established on 16 December 2026: the files in
 
 | Component | Licence | Used for |
 |---|---|---|
-| playwright-core 1.65 | Apache-2.0 (read from the package) | Driving the app in the app and contrast tests |
+| playwright-core 1.66 | Apache-2.0 (read from the package) | Driving the app in the app and contrast tests |
 | electron-builder 26 | MIT (read from the package) | Making the installer and the portable file |
 | SymPy 1.14 (on the developer's computer only) | BSD | Working out the known answers in `test/sums.tsv` |
 

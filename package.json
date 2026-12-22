@@ -30,9 +30,9 @@
     "dist:linux": "electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^45.3.3",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "playwright-core": "^1.65.2"
+    "playwright-core": "^1.66.1"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
