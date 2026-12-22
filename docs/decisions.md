@@ -76,6 +76,8 @@ No GPL or AGPL engine is on the list (Maxima, Giac, SageMath and others): a GPL 
 
 **Answered 7 December 2026: A.** The app checks for new versions, asks the first time, and can be switched off.
 
+**Extended 22 December 2026 (owner's rule: every app updates exactly like RT Markdown Reader):** from 1.1.1 an installed Windows app and a Linux AppImage also download the update and offer Restart to update; the portable file, `.deb` and Mac app are still only told. The first-time question, the switch and what is sent are unchanged: it stays off until the person says yes, and the one request that matters (the list of versions) carries nothing about them. What the app may reach is GitHub's own hosts, for the updater only, never for a page.
+
 Every suite app so far looks for updates on GitHub, which is a trip over the internet. This app's promise is that it sends nothing.
 
 - **A. It checks for a new version, with a switch that turns it off, and asks you the first time. (Recommended)** It sends only the request for the version number. Like the other apps.

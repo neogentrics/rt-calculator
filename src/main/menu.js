@@ -6,7 +6,7 @@
 const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal'], ['neon', 'Neon Glow'], ['matte', 'Matte'], ['retro', 'Retro CRT'], ['holographic', 'Holographic'], ['carbon', 'Carbon']];
 
 /** `send(command, value)` tells the page; `settings` ticks the chosen theme and look. */
-function menuTemplate({ send, about, themes, settings, version, mac = false }) {
+function menuTemplate({ send, about, themes, settings, version, restart = null, onRestart, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click: () => send(id), ...extra });
   const preferences = item('preferences', 'Preferences…', 'CmdOrCtrl+,');
   const aboutItem = { id: 'about', label: `About RT Calculator ${version}`, click: about };
@@ -62,6 +62,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
       label: '&Help',
       submenu: [
         item('help', 'Help Center', 'F1'),
+        ...(restart ? [{ id: 'update-restart', label: `Restart to Update (${restart})`, click: onRestart }] : []),
         item('update-now', 'Check for Updates…'),
         ...(mac ? [] : [{ type: 'separator' }, aboutItem]),
       ],

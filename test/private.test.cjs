@@ -11,26 +11,29 @@ const own = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true 
   .filter((e) => e.isFile() && /\.(js|cjs|mjs|html|css)$/.test(e.name))
   .map((e) => ({ file: `${dir}/${e.name}`, text: fs.readFileSync(path.join(ROOT, dir, e.name), 'utf8') }));
 const code = [...own('src/main'), ...own('src/renderer')];   // not src/renderer/shared or core: those are the shared copies, unchanged
-// The one file that may reach the network is the update check, and only through Node's https (plain http only for a
-// server on this computer, in the tests). Everything else, including this file's other ways out, is as banned as ever.
-const CHECK = 'src/main/update-check.js';
+// The one file of the app's own that may name the network is updates.js, which holds the shared updater's settings: where
+// its releases are, and which hosts a request may reach. The shared updater itself (src/main/core/updater/) is not scanned
+// here: it is the unchanged copy core.lock describes. Everything else is as banned as ever.
+const CHECK = 'src/main/updates.js';
 const WAYS_OUT = ['fetch(', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'require(\'node:http', 'require(\'node:https', 'require(\'node:net', 'net.request', 'autoUpdater'];
 const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-test('the app’s own code has no way to the network, except the update check', () => {
+test('the app’s own code has no way to the network, except through the shared updater', () => {
   for (const { file, text } of code) {
     const stripped = strip(text);
-    const allowed = file === CHECK ? ['require(\'node:http', 'require(\'node:https'] : [];
+    const allowed = file === CHECK ? ['autoUpdater'] : [];       // updates.js sets the shared updater's electron-updater switches; it makes no request itself
     for (const word of WAYS_OUT.filter((w) => !allowed.includes(w))) assert.ok(!stripped.includes(word), `${file} uses ${word}`);
     assert.ok(!/(?:src|href)=["']https?:/i.test(stripped), `${file} loads something from the web`);
   }
 });
 
-test('the update check asks one address, sends no cookie or login, and does not install anything', () => {
+test('the updater may reach GitHub’s hosts and no others, sends no cookie or login, and is told to nothing else', () => {
   const text = strip(code.find((c) => c.file === CHECK).text);
   const hosts = [...new Set([...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]))].sort();
-  assert.deepEqual(hosts, ['api.github.com', 'github.com'], 'api.github.com for the list, github.com for the page the person opens');
-  for (const word of ['cookie', 'Authorization', 'token', 'process.env', 'os.', 'app.getVersion', 'writeFile', 'spawn', 'exec(']) assert.ok(!text.includes(word), `update-check.js mentions ${word}`);
+  assert.deepEqual(hosts, ['github.com'], 'github.com for the release page the person opens; the other hosts are in the HOSTS list');
+  const listed = [...text.matchAll(/'([a-z-]+(?:\.[a-z-]+)*\.(?:com))'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(listed, ['api.github.com', 'github-releases.githubusercontent.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
+  for (const word of ['cookie', 'Authorization', 'token', 'os.', 'app.getVersion', 'writeFile', 'spawn', 'exec(']) assert.ok(!text.includes(word), `updates.js mentions ${word}`);
   // Only the page opens a download page, and only the person asks it to; nothing else in the app calls openExternal.
   const uses = code.filter((c) => strip(c.text).includes('openExternal')).map((c) => c.file);
   assert.deepEqual(uses, ['src/main/main.js']);

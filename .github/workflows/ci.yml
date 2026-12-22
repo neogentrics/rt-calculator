@@ -74,6 +74,17 @@ jobs:
       - name: The installer, uninstaller and portable file hold no WinShell and no elevate.exe
         shell: bash
         run: bash scripts/check-installer.sh
+      # What an installed copy reads to find an update: latest.yml names this version's installer and its sum, and the
+      # installer's blockmap sits beside it. Without them an installed copy sees nothing.
+      - name: The update feed names the installer
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test -f dist/latest.yml || { echo "no latest.yml was built"; exit 1; }
+          test -f "dist/RT-Calculator-Setup-$version.exe.blockmap" || { echo "no blockmap beside the installer"; exit 1; }
+          grep -q "^version: $version\$" dist/latest.yml || { echo "latest.yml is for another version"; cat dist/latest.yml; exit 1; }
+          grep -q "RT-Calculator-Setup-$version.exe" dist/latest.yml || { echo "latest.yml does not name the installer"; cat dist/latest.yml; exit 1; }
+          if grep -q "Portable" dist/latest.yml; then echo "latest.yml offers the portable file, which cannot replace itself"; exit 1; fi
       # Installed the way a person installs it, then used by the same test as the unpackaged app.
       - name: The installer installs, and the installed app works
         shell: pwsh
@@ -99,7 +110,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
           name: rt-calculator-windows
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
           retention-days: 14
 
   # Mac and Linux: built, installed the way a person installs them, and used by the same test. The release below
@@ -129,6 +143,12 @@ jobs:
           mkdir unpacked && tar -xzf dist/RT-Calculator-*-linux-x64.tar.gz -C unpacked
           RTCALC_APP="$(echo "$PWD"/unpacked/*/rt-calculator)" xvfb-run -a npm run test:app
       # No FUSE on the runner, so the AppImage unpacks itself to run. A person's computer mounts it instead.
+      - name: The update feed names the AppImage
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test -f dist/latest-linux.yml || { echo "no latest-linux.yml was built"; exit 1; }
+          grep -q "^version: $version\$" dist/latest-linux.yml || { echo "latest-linux.yml is for another version"; cat dist/latest-linux.yml; exit 1; }
+          grep -q "AppImage" dist/latest-linux.yml || { echo "latest-linux.yml does not name the AppImage"; cat dist/latest-linux.yml; exit 1; }
       - name: The AppImage starts and works
         timeout-minutes: 10
         env:
@@ -145,6 +165,7 @@ jobs:
             dist/*.AppImage
             dist/*.deb
             dist/*.tar.gz
+            dist/latest-linux.yml
           retention-days: 14
 
   mac-package:
@@ -202,8 +223,9 @@ jobs:
         run: |
           [ "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")" ] || { echo "the tag and package.json disagree"; exit 1; }
           for kind in exe AppImage deb tar.gz dmg; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
+          for feed in latest.yml latest-linux.yml; do test -f "dist/$feed" || { echo "no $feed was built: installed copies could not find the update"; exit 1; }; done
           (cd dist && sha256sum *.exe *.AppImage *.deb *.tar.gz *.dmg > SHA256SUMS.txt)
           cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.AppImage dist/*.deb dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
             --title "RT Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md

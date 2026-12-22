@@ -14,7 +14,7 @@
 
 <br>
 
-A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is an update check: it asks you the first time, you can switch it off, and all it sends is a request for the list of released versions.)
+A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is looking for updates: it asks you the first time and you can switch it off. It asks GitHub for the list of released versions, and an installed copy that can replace itself downloads the new version from GitHub. Nothing about you or your sums is sent.)
 
 RT Calculator is one of the **RT Essentials** apps from the Recon Towers Dev Department, with RT Photos and RT Media Player. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).

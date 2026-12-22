@@ -393,36 +393,52 @@ function apply(list) {
   showHistory(settings.historyOpen && !narrow.matches);
 }
 
-// ---- Updates: the app only asks whether a newer version exists, and only after the person said yes
+// ---- Updates: the app looks for a newer version, and only after the person said yes (or asked by name)
 
 let notice;          // the shared update card
-let known = '';      // the newer version the last check found, if any
+let known = '';      // the newer version the updater told us of, if any
+let kind = '';       // what it said about it: 'downloading', 'ready' (can restart into it) or 'available' (only told)
 
 /** The Help dialog says it too, so the dot on the Help button leads somewhere. */
 function drawUpdateLine() {
   $('help-update').hidden = !known;
-  $('help-update-text').textContent = known ? `Version ${known} is available.` : '';
+  $('help-update-text').textContent = !known ? ''
+    : kind === 'ready' ? `Version ${known} is ready to install.`
+    : kind === 'downloading' ? `Version ${known} is available and is downloading.`
+    : `Version ${known} is available.`;
+  $('help-update-open').hidden = kind !== 'available';
+  $('help-update-restart').hidden = kind !== 'ready';
+}
+
+/** The updater said something (on its own, or when asked): show what it means. */
+function hearUpdate(status) {
+  if (['available', 'ready', 'downloading'].includes(status?.state)) {
+    known = status.version;
+    kind = status.state;
+    notice.update({ state: status.state, version: status.version });
+  } else if (status?.state === 'current' || status?.state === 'idle') {
+    known = '';
+    kind = '';
+    notice.update({ state: 'idle' });
+  }
+  drawUpdateLine();
 }
 
 /** Ask whether a newer version is out. `asked` is a person choosing Check now or Check for Updates: it is then said aloud. */
 async function checkUpdates(asked) {
   let got;
-  try { got = await window.calc.checkUpdate(asked); } catch { got = { state: 'failed' }; }
-  if (got.state === 'available') {
-    known = got.version;
-    notice.update(got);
-    if (asked) tell(`Version ${got.version} is available.`);
-  } else if (got.state === 'current') {
-    known = '';
-    notice.update({ state: 'idle' });
-    if (asked) tell('This is the newest version.');
-  } else if (asked) {
-    tell('Could not look for new versions just now. Nothing was changed. Try again later.');
-  }
-  drawUpdateLine();
+  try { got = await window.calc.checkUpdate(asked); } catch { got = { state: 'error' }; }
+  hearUpdate(got);
+  if (!asked) return;
+  if (got.state === 'ready') tell(`Version ${got.version} is ready to install. Choose Restart to update.`);
+  else if (got.state === 'downloading') tell(`Version ${got.version} is available. It is downloading now.`);
+  else if (got.state === 'available') tell(`Version ${got.version} is available.`);
+  else if (got.state === 'current') tell('This is the newest version.');
+  else tell('Could not look for new versions just now. Nothing was changed. Try again later.');
 }
 
 const openDownloadPage = () => window.calc.openDownloadPage(known).then((opened) => { if (!opened) tell('The download page could not be opened.'); }, () => tell('The download page could not be opened.'));
+const restartToUpdate = () => window.calc.installUpdate().catch(() => tell('The app could not restart to update just now.'));
 
 /** The first-time question. Yes and No are saved and not asked again; Ask me next time is not saved. */
 function askAboutUpdates() {
@@ -590,10 +606,14 @@ async function start() {
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 
-  // Updates. The card is the shared one; it says "available" (this app does not install anything) and its button opens the
-  // download page. The dot, while the person has said Later, is on the Help button.
-  notice = window.RTUpdate.createUpdateNotice({ onDownload: openDownloadPage, dotTarget: '#help-open' });
+  // Updates. The card is the shared one: "ready" offers Restart to update (an installed Windows app or a Linux AppImage
+  // downloads the update itself), "available" offers the download page (every other copy is only told). The dot, while the
+  // person has said Later, is on the Help button.
+  notice = window.RTUpdate.createUpdateNotice({ onRestart: restartToUpdate, onDownload: openDownloadPage, dotTarget: '#help-open' });
   $('help-update-open').addEventListener('click', openDownloadPage);
+  $('help-update-restart').addEventListener('click', restartToUpdate);
+  window.calc.onUpdate(hearUpdate);
+  window.calc.updateState().then(hearUpdate, () => {});
   $('update-check').addEventListener('change', () => {
     settings.updateCheck = $('update-check').checked;
     saveSettings().then(() => { if (settings.updateCheck) checkUpdates(false); });
@@ -602,8 +622,8 @@ async function start() {
 
   input.focus();
   document.documentElement.dataset.ready = '1';
+  // With the switch on, the app checks on its own a few seconds after it starts, and every six hours.
   if (settings.updateCheck === undefined) askAboutUpdates();
-  else if (settings.updateCheck) checkUpdates(false);
 }
 
 start().catch((err) => { document.body.textContent = `RT Calculator could not start: ${err.message}`; });

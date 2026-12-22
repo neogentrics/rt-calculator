@@ -4,7 +4,16 @@
 
 Nothing yet.
 
-### 1.1.0 (the rename, not yet released)
+### 1.1.1 (updates install themselves)
+
+- Added: the shared updater from recon-core v0.7.0 (`src/main/core/updater/`, locked by `core-main.lock`, taken in with `scripts/core-main-sync.mjs`). An installed Windows app and a Linux AppImage download an update in the background and offer **Restart to update** on the shared card (quit first, so nothing is lost; if the person never presses it, it installs when the app is next quit); the portable file, the `.deb`, the `.tar.gz` and the Mac app are told and given the download page. Help gets **Restart to Update (version)** when one is ready.
+- Changed: still off until the person says yes. The first-time question and the switch in Preferences say what is now downloaded; the scheduled checks are held back until the answer is yes (`src/main/updates.js`), and **Check for Updates** still asks once whatever the switch says.
+- Changed: the network locks let exactly one thing through, the updater's own requests (no page behind them) to GitHub's hosts over https (`updates.allowRequest`, and the name-lookup rules in `updates.RESOLVER_RULES`); a page still gets its own files and nothing else. Tests and a probe on the real Electron prove both sides.
+- Changed: the old update check (`src/main/update-check.js`, which only told) is gone. Its tests went with it; `test/updates.test.cjs` and the rewritten `test/update.e2e.cjs` cover the new one (a made-up updater stands in for GitHub, set by `RTCALC_UPDATE_FAKE` in a copy that is not packaged; `RTCALC_DISABLE_UPDATES` turns updates off).
+- Added: the build publishes the update feeds (`latest.yml`, `latest-linux.yml`, the installer's `.blockmap`), CI fails if they are missing or name another version, and the release carries them.
+- Added: electron-updater and its libraries in `THIRD_PARTY_NOTICES.md`, with their licences (MIT, ISC, BlueOak-1.0.0 and the Python Software Foundation licence for argparse).
+
+### 1.1.0 (19 December 2026, the rename)
 
 - Changed: the app is now **RT Calculator** (it was Recon Calculator), one of the RT Essentials apps with RT Photos and RT Media Player. The window title, About, menus, Help, README and the other docs, the installer and its shortcuts, the package name and the repository address (`neogentrics/rt-calculator`) all say so. The names recon-core and recon-theme are not changed.
 - Changed: new app id (`com.neogentrics.calculator`, in the Reader's pattern) and install folder (`RT Calculator`), so it installs as a separate app. An installed Recon Calculator keeps its folder, app id, shortcuts and update feed and keeps working; the new installer never touches, moves or removes it. The first screen of the Windows installer, the release notes and the README say so. Nothing here retires the old install (see the ROADMAP, Later).

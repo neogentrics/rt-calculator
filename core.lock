@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-core",
-  "tag": "v0.2.0",
-  "commit": "01023f6ca100176561807e8bc29dab14f62ea420",
+  "tag": "v0.7.0",
+  "commit": "afb97fe6b979ac9ffb4cd38fe5dbd5f57621ad12",
   "into": "src/renderer/core",
   "pieces": {
     "update-notice": {

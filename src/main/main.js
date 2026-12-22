@@ -2,8 +2,9 @@
 // RT Calculator: the window, and the files it keeps. The rules this file keeps from the first day:
 //  - the page is a local file and cannot reach the network (every web request is refused below);
 //  - no page script can use Node, and the window cannot open another window or go to another page.
-// The one request the app itself can make is the update check (update-check.js): off until the person says yes, and it
-// asks GitHub for the list of versions and sends nothing else. It does not go through the session, so this lock stays whole.
+// The only requests the app itself makes are the updater's (updates.js, the shared updater): off until the person says
+// yes (or asks by name), and they go to GitHub's own hosts and nowhere else. Both locks below let exactly those through
+// (updates.allowRequest and updates.RESOLVER_RULES) and still refuse everything a page asks for.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
@@ -13,14 +14,19 @@ const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
 const { copyOnce, oldFolder } = require('./legacy-data');
 const { store } = require('./store');
-const updates = require('./update-check');
+const updates = require('./updates');
 const { place, MIN } = require('./window-state');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
 const SMOKE = process.argv.includes('--smoke') || Boolean(process.env.RTCALC_SMOKE);
 
-// A second lock under the refusal below: no name resolves, so nothing Chromium does on its own can find a server.
-app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+// A second lock under the refusal below: no name resolves, so nothing Chromium does on its own can find a server. The
+// exceptions are GitHub's hosts for the updater (updates.HOSTS), which no page can use: the page's own requests are
+// refused below whatever they name.
+app.commandLine.appendSwitch('host-resolver-rules', updates.RESOLVER_RULES);
+
+let updater = null;                    // the shared updater, made when the app opens
+let heard = { state: 'idle' };         // the last thing it said, for a page that asks and for the Help menu
 
 /** The list of themes the shared theme ships. The picker is drawn from it; no theme id is written in this app. */
 function themeList() {
@@ -37,11 +43,13 @@ function menu(settings) {
       type: 'info',
       title: 'About RT Calculator',
       message: `RT Calculator ${version}`,
-      detail: 'A private calculator. It sends nothing anywhere, except a request for the list of versions if you turn on update checks.\nBy the Recon Towers Dev Department.',
+      detail: 'A private calculator. It sends nothing anywhere, except to GitHub for the list of versions, and the update itself, if you turn on update checks.\nBy the Recon Towers Dev Department.',
     }),
     themes: themeList(),
     settings,
     version,
+    restart: heard.state === 'ready' ? heard.version : null,
+    onRestart: () => updater?.installNow(),
     mac: process.platform === 'darwin',
   })));
 }
@@ -100,9 +108,10 @@ function open() {
   const old = oldFolder({ appData: app.getPath('appData'), userData: app.getPath('userData'), name: app.getName(), packaged: app.isPackaged, env: process.env });
   const legacy = copyOnce({ from: old, to: app.getPath('userData') });
   const files = store(app.getPath('userData'), { from: old, names: legacy.failed });
-  // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
+  // Only the app's own files load for a page. Anything else (http, https, ws, a remote font) is cancelled; the one thing
+  // let through is the updater's own request to GitHub, which no page made (updates.allowRequest).
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
-    done({ cancel: !/^(file|devtools|chrome-extension):/i.test(details.url) });
+    done({ cancel: !updates.allowRequest(details) });
   });
   // The spell checker would download dictionaries. Nothing asks for the camera, the place or anything else.
   session.defaultSession.setSpellCheckerEnabled(false);
@@ -115,14 +124,22 @@ function open() {
   ipcMain.handle('export-settings', exportSettings);
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
-  // The update check: only when the setting is on, or when the person asked for it right now. One at a time.
-  let checking = null;
-  ipcMain.handle('update-check', (event, asked) => {
-    if (asked !== true && files.settings().updateCheck !== true) return { state: 'off' };
-    // Where it asks is fixed. A test may point it at a server on this computer, in a copy that is not packaged.
-    checking ||= updates.check({ current: app.getVersion(), ...updates.where({ packaged: app.isPackaged, env: process.env }) }).finally(() => { checking = null; });
-    return checking;
+  // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in
+  // updates.js until then), or when the person asked for it right now.
+  updater = updates.createUpdater({
+    app,
+    allowed: () => files.settings().updateCheck === true,
+    onStatus: (status) => {
+      heard = status;
+      menu(files.settings());                                  // Help gets "Restart to Update" once one is ready
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send('update', status);
+    },
   });
+  updater.start();
+  ipcMain.handle('update-check', (event, asked) => updater.check({ silent: asked !== true }));
+  ipcMain.handle('update-state', () => heard);
+  // Restart to update quits the ordinary way first, then installs (the shared updater does that, in will-quit).
+  ipcMain.handle('update-install', () => updater.installNow());
   ipcMain.handle('open-download-page', (event, version) => {
     const page = updates.pageFor(version);
     return page ? shell.openExternal(page).then(() => true, () => false) : false;
