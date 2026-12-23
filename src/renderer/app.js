@@ -442,6 +442,7 @@ async function checkUpdates(asked) {
   else if (got.state === 'downloading') tell(`Version ${got.version} is available. It is downloading now.`);
   else if (got.state === 'available') tell(`Version ${got.version} is available.`);
   else if (got.state === 'current') tell('This is the newest version.');
+  else if (got.state === 'unsupported') tell(got.message);
   else tell('Could not look for new versions just now. Nothing was changed. Try again later.');
 }
 

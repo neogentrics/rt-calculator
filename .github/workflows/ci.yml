@@ -20,6 +20,9 @@ jobs:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
+    # The Windows runner is Windows Server, which the app does not support; its own tests have to get past that.
+    env:
+      RECON_SYSTEM_CHECK: skip
     strategy:
       fail-fast: false
       matrix:
@@ -85,10 +88,30 @@ jobs:
           grep -q "^version: $version\$" dist/latest.yml || { echo "latest.yml is for another version"; cat dist/latest.yml; exit 1; }
           grep -q "RT-Calculator-Setup-$version.exe" dist/latest.yml || { echo "latest.yml does not name the installer"; cat dist/latest.yml; exit 1; }
           if grep -q "Portable" dist/latest.yml; then echo "latest.yml offers the portable file, which cannot replace itself"; exit 1; fi
+      # GitHub's Windows runners are Windows Server, which is not supported: the real block first, then a made-up old Windows.
+      - name: The installer and portable file turn an unsupported Windows away
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $setup = (Get-Item dist/RT-Calculator-Setup-*.exe).FullName
+          $portable = (Get-Item dist/RT-Calculator-*-Portable.exe).FullName
+          $env:RECON_SYSTEM_CHECK_QUIET = '1'
+          foreach ($case in @(@('', '', 'this runner, a server'), @('19044', 'Client', 'Windows 10 21H2'))) {
+            $env:RECON_TEST_WINDOWS_BUILD = $case[0]; $env:RECON_TEST_WINDOWS_TYPE = $case[1]
+            $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+            if ($install.ExitCode -ne 1633) { throw "on $($case[2]) the installer said $($install.ExitCode), not 1633" }
+            if (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'RT Calculator.exe' -ErrorAction SilentlyContinue) { throw "on $($case[2]) the app was installed anyway" }
+            $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
+            if ($run.ExitCode -ne 1633) { throw "on $($case[2]) the portable file said $($run.ExitCode), not 1633" }
+            Write-Host "turned away: $($case[2])"
+          }
       # Installed the way a person installs it, then used by the same test as the unpackaged app.
       - name: The installer installs, and the installed app works
         shell: pwsh
         timeout-minutes: 10
+        env:
+          RECON_TEST_WINDOWS_BUILD: '19045'
+          RECON_TEST_WINDOWS_TYPE: Client
         run: |
           $setup = (Get-Item dist/RT-Calculator-Setup-*.exe).FullName
           $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
@@ -101,6 +124,9 @@ jobs:
       - name: The portable file starts
         shell: pwsh
         timeout-minutes: 5
+        env:
+          RECON_TEST_WINDOWS_BUILD: '19045'
+          RECON_TEST_WINDOWS_TYPE: Client
         run: |
           $portable = (Get-Item dist/RT-Calculator-*-Portable.exe).FullName
           $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru

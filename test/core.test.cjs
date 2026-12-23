@@ -29,7 +29,7 @@ test('the shared updater is the copy core-main.lock describes, taken in at v0.7.
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'core-main.lock'), 'utf8'));
   const [major, minor] = lock.tag.slice(1).split('.').map(Number);
   assert.ok(major > 0 || minor >= 7, `core-main.lock is at ${lock.tag}`);
-  assert.deepStrictEqual(Object.keys(lock.pieces), ['updater']);
+  assert.deepStrictEqual(Object.keys(lock.pieces), ['updater', 'system-check']);
   assert.equal(lock.into, 'src/main/core');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.dependencies['electron-updater'], lock.pieces.updater.dependencies['electron-updater'], 'package.json asks for the range the updater names');
