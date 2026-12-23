@@ -119,6 +119,7 @@ function createUpdater({ onStatus, allowed, app, env = process.env }) {
     owner: OWNER,
     repo: REPO,
     userAgent: 'RTCalculator',
+    appName: 'RT Calculator',
     disableEnv: 'RTCALC_DISABLE_UPDATES',
   }, allowed);
 }

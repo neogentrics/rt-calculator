@@ -16,6 +16,7 @@ const settingsFile = require('./settings-file');
 const { copyOnce, oldFolder } = require('./legacy-data');
 const { store } = require('./store');
 const updates = require('./updates');
+const { refusePortable } = require('./core/system-check/system-check');
 const { place, MIN } = require('./window-state');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -191,7 +192,10 @@ function open() {
   }
 }
 
-if (!app.requestSingleInstanceLock()) {
+// A portable file on an unsupported Windows says why and closes; an installed copy is never stopped at start.
+if (refusePortable({ app, dialog, name: 'RT Calculator' })) {
+  // closing
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(open);

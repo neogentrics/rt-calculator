@@ -1,4 +1,4 @@
-// Takes the shared updater (neogentrics/recon-core, piece updater) into this app at a tag. It is the same method as
+// Takes the shared updater and system check (neogentrics/recon-core, pieces updater and system-check) into this app at a tag. It is the same method as
 // scripts/core-sync.mjs, which takes the update notice into the page; the updater runs in the main process, so it lands
 // under src/main/ (which is what the installer packages) and has its own lock.
 //
@@ -15,7 +15,7 @@ import { run, sync as syncShared, verify as verifyShared } from "./shared-sync.m
 
 export const CORE_MAIN = {
   repository: "neogentrics/recon-core",
-  pieces: ["updater"],
+  pieces: ["updater", "system-check"],
   into: "src/main/core",
   lock: "core-main.lock",
   script: "scripts/core-main-sync.mjs",

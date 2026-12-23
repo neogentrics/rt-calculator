@@ -1,5 +1,11 @@
 ; Extra installer steps (electron-builder includes this file into the NSIS installer).
 ;
+; An unsupported Windows is turned away before anything is written (the shared system check, recon-core).
+!include "${PROJECT_DIR}\src\main\core\system-check\system-check.nsh"
+!macro preInit
+  !insertmacro reconSystemCheck
+!macroend
+;
 ; RT Calculator was called Recon Calculator before 1.1.0. It has its own app id, install folder, shortcuts and uninstall entry,
 ; so it installs as a separate app. This installer never looks at, changes, moves or removes an installed Recon Calculator,
 ; which keeps its own folder, shortcuts and update feed and keeps working. The first screen says so.

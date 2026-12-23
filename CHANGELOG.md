@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-Nothing yet.
+- Added: the shared system check from recon-core v0.8.0 (`src/main/core/system-check/`). The Windows installer stops on a Windows older than 10 version 22H2 (build 19045), on 32-bit Windows and on Windows Server, before anything is written; a silent install ends with exit code 1633. The portable file says the same when it starts. A copy already installed keeps working, and the updater offers it nothing there and says why.
+- Changed: CI proves both sides on the Windows runner (which is a server): the real refusal, a faked old Windows, and an install on a faked supported one. The test overrides are in the recon-core piece's README.
 
 ### 1.1.1 (updates install themselves, and the typefaces)
 
