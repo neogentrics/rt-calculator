@@ -98,6 +98,8 @@ select, input[type="text"] {
 .keys { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(28px, 1fr); gap: 6px; min-height: 0; overflow-y: auto; container-type: size; }
 .key { font-size: clamp(1.25em, 5cqmin, 2.4em); padding: 0; }
 .key.small { font-size: clamp(1em, 4cqmin, 1.9em); }
+/* The scientific labels are longer, so they may go smaller in a narrow pad and still sit inside their keys. */
+.keys.sci .key { font-size: clamp(1em, 5cqmin, 2.4em); }
 .key.wide { grid-column: span 2; }
 
 #history-grip { flex: none; width: 7px; cursor: col-resize; touch-action: none; background: var(--sidebar-fill); border-left: 1px solid var(--chrome-border); }
@@ -217,6 +219,7 @@ html[data-text="large"] #sum { font-size: clamp(1.25em, 4vh, 2em); }
 html[data-text="large"] #answer:not(.long, .error) { font-size: clamp(1.9em, 7vh, 3.2em); }
 html[data-text="large"] .key { font-size: clamp(1.3em, 9cqmin, 2.4em); }
 html[data-text="large"] .key.small { font-size: clamp(1.05em, 7cqmin, 1.9em); }
+html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em); }
 
 /* A narrow window: the history takes the calculator's place when asked for. (Not laid over it: Glass is see-through,
    and the keys behind would show through the sums.) */
