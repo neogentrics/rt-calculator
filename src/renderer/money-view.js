@@ -131,6 +131,7 @@ export function createMoneyView({ how, constants, rounding, onRounding, onChange
         for (const key of Object.keys(boxes)) if (!chosen.includes(key)) boxes[key] = Calc.restyle(boxes[key], from, to);
       }
       onChange();
+      if (!$('money').hidden) draw();
     },
     /** The main figure, or with `whole` the boxes and every result; null when there is no result yet. */
     copyText: (whole) => (result?.ok ? (whole ? Money.asText(state.tool, values(), result) : result.copy) : null),
