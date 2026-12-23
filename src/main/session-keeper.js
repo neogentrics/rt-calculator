@@ -23,7 +23,8 @@ function keeper(files, tell) {
     mayClose() {
       if (!problem) return true;
       write();                                            // the drive may be back
-      if (!problem || !(latest?.sum || latest?.memory)) return true;
+      const typed = Object.values(latest?.money?.values || {}).some((boxes) => Object.keys(boxes).length);
+      if (!problem || !(latest?.sum || latest?.memory || typed)) return true;
       tell(problem);
       return false;
     },

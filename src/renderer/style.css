@@ -297,6 +297,39 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 #constants-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 #constants-list span { min-width: 0; overflow-wrap: anywhere; }
 
+/* Money: the boxes and what they come to, side by side where there is room. It takes the calculator's place; History,
+   which lists sums, is put away with it. */
+:root[data-mode="money"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+.money { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; background: var(--sidebar-fill); }
+.money-form, .money-results { box-sizing: border-box; padding: 14px 18px; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; }
+.money-form { flex: 1 1 20em; max-width: 30em; }
+.money-results { flex: 2 1 22em; max-width: 46em; }
+.money p { margin: 0; }
+.money-tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.money-tool select { min-width: 0; max-width: 100%; }
+.money-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 14px 0; }
+.money-fields label { margin-top: 6px; }
+.money-fields input, .money-fields select { min-width: 0; width: 100%; box-sizing: border-box; }
+.money-fields input[aria-invalid="true"] { border: 2px solid var(--text); border-style: dashed; }
+.money-wait { color: var(--muted); }
+.money-wait.error { color: var(--text); font-weight: 600; }
+.money-wait:empty, #money-said:empty { display: none; }
+#money-lines { display: block; margin: 0 0 10px; }
+.money-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.money-line dt { font-family: inherit; font-size: 1em; }
+.money-line dd { font-family: var(--font-reading, var(--font-mono)); color: var(--text); overflow-wrap: anywhere; margin-left: auto; text-align: right; }
+.money-line.main dt { font-weight: 700; }
+.money-line.main dd { font-size: 1.9em; color: var(--heading); }
+#money-notes p { margin: 0 0 6px; font-size: .9em; }
+#money-said { margin: 0 0 6px; font-size: .9em; color: var(--text-soft); }
+#money-table-part h2 { margin: 14px 0 6px; font-size: 1em; }
+#money-table-part .actions { margin-bottom: 6px; }
+.money-scroll { overflow: auto; max-height: 26em; border: 1px solid var(--rule); border-radius: 6px; }
+#money-table { width: 100%; border-collapse: collapse; font-family: var(--font-reading, var(--font-mono)); font-size: .9em; }
+#money-table th, #money-table td { padding: 3px 8px; text-align: right; white-space: nowrap; font-weight: 400; border-bottom: 1px solid var(--rule); }
+#money-table thead th { position: sticky; top: 0; background: var(--page); font-weight: 700; }
+#money-table tr > :first-child { text-align: left; }
+
 /* What's new, after an update: as large as reads well, the notes scrolling between the heading and the buttons. */
 dialog.whats-new { width: min(48em, 94vw); height: min(40em, calc(100vh - 24px)); padding: 0; overflow: hidden; }
 dialog.whats-new[open] { display: flex; flex-direction: column; }

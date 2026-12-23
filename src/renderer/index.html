@@ -29,6 +29,7 @@
     <option value="basic">Basic</option>
     <option value="scientific">Scientific</option>
     <option value="units">Units</option>
+    <option value="money">Money</option>
   </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
@@ -121,6 +122,28 @@
       </div>
     </div>
   </main>
+  <section class="money" id="money" aria-label="Money" hidden>
+    <div class="money-form page">
+      <p class="money-tool"><label for="money-tool">Work out</label> <select id="money-tool"></select></p>
+      <div class="money-fields" id="money-fields"></div>
+      <p class="money-tool"><label for="money-rounding">Rounding</label> <select id="money-rounding"></select></p>
+    </div>
+    <div class="money-results page">
+      <p class="money-wait" id="money-wait"></p>
+      <dl id="money-lines"></dl>
+      <p id="money-said" role="status"></p>
+      <p id="money-spoken" class="sr-only" role="status"></p>
+      <div id="money-notes"></div>
+      <div id="money-table-part" hidden>
+        <h2 id="money-table-title">Month by month</h2>
+        <div class="actions">
+          <button type="button" class="tb-btn" id="money-table-copy">Copy the table</button>
+          <button type="button" class="tb-btn" id="money-table-save">Save as CSV…</button>
+        </div>
+        <div class="money-scroll" tabindex="0" role="region" aria-labelledby="money-table-title"><table id="money-table"></table></div>
+      </div>
+    </div>
+  </section>
   <div id="history-grip" role="separator" aria-orientation="vertical" aria-label="History width" aria-controls="history" tabindex="0" title="Drag, or use the arrow keys"></div>
   <aside class="sidebar history" id="history" aria-labelledby="history-title">
     <h2 id="history-title">History</h2>
@@ -364,6 +387,7 @@
 <script src="../../node_modules/decimal.js/decimal.js"></script>
 <script src="units.js"></script>
 <script src="engine.js"></script>
+<script src="money.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>
 <script src="core/update-notice/update-notice.js"></script>

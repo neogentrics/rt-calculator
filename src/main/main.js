@@ -114,6 +114,20 @@ async function importSettings(event) {
   }
 }
 
+/** Save a money schedule as CSV where the person says. */
+async function saveTable(event, name, text) {
+  const from = BrowserWindow.fromWebContents(event.sender);
+  const known = name === 'savings' ? 'savings' : 'loan-schedule';
+  const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Save the table', defaultPath: `${known}.csv`, filters: [{ name: 'CSV (spreadsheet)', extensions: ['csv'] }] });
+  if (canceled || !filePath) return null;
+  try {
+    fs.writeFileSync(filePath, String(text));
+    return { message: 'The table is saved.' };
+  } catch (err) {
+    return { message: `The table could not be saved there: ${err.message}` };
+  }
+}
+
 function open() {
   // From 1.1.0 the app is called RT Calculator: bring its history and settings over from the Recon Calculator folder, once.
   // The old folder is only read. A file that could not be copied is read from there for this session.
@@ -151,6 +165,7 @@ function open() {
   ipcMain.handle('export-settings', exportSettings);
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
+  ipcMain.handle('save-table', saveTable);
   ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));
   ipcMain.handle('open-changelog', () => shell.openExternal(whatsNew.PAGE).then(() => true, () => false));
   // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in

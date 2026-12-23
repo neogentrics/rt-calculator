@@ -5,11 +5,12 @@
 // name moves once (the marker below), never on every start.
 import { mountPicker, applyChoice } from './shared/theme/picker.js';
 import { createUserFonts } from './shared/theme/fonts-user.js';
+import { createMoneyView } from './money-view.js';
 
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const MODES = ['basic', 'scientific', 'units'];
+const MODES = ['basic', 'scientific', 'units', 'money'];
 let lookIds = [];          // the ids in looks.json, read at start: no look is named in this file
 let lists;                 // { themes, looks, fonts }: themes.json, looks.json and fonts.json
 let picker;                // the shared picker in Preferences (recon-theme 0.7)
@@ -32,6 +33,7 @@ let result = null;         // the value of the sum on screen, once worked out
 let approx = false;        // that value was worked out to many digits, not exactly
 let unit = null;           // the unit that value is in, after a conversion
 let constants = new Map(); // the person's own named numbers, as the engine reads them
+let moneyView;             // the money screen (money-view.js)
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
@@ -74,6 +76,7 @@ function clean(raw, current, list) {
     mode: one(raw.mode, MODES, current.mode),
     // The Units screen's two units: always a pair of one kind.
     ...units(raw, current),
+    rounding: one(raw.rounding, Object.keys(Money.RULES), current.rounding),
     constants: Array.isArray(raw.constants) ? cleanConstants(raw.constants) : current.constants,
     angle: one(raw.angle, ['deg', 'rad'], current.angle),
     // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
@@ -108,7 +111,7 @@ const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your histo
 let kept = null;           // what was last written, so that nothing is written twice
 function keepSession() {
   if (kept === null) return;
-  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '' };
+  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '', money: moneyView.state() };
   const text = JSON.stringify(session);
   if (text === kept) return;
   kept = text;
@@ -116,6 +119,8 @@ function keepSession() {
 }
 
 function restoreSession(session = {}) {
+  moneyView.restore(session.money);
+  if (settings.mode === 'money') moneyView.draw();
   const got = session.memory && Calc.evaluate(session.memory, Calc.CANONICAL);
   if (got && got.ok) memory = { value: got.value, approx: got.approx };
   drawMemory();
@@ -134,8 +139,9 @@ const readKept = (entry) => (entry.startsWith(RAD) ? { sum: entry.slice(RAD.leng
 let saidTimer;
 function say(text) {
   clearTimeout(saidTimer);
-  $('said').textContent = text;
-  saidTimer = setTimeout(() => { $('said').textContent = ''; }, 4000);
+  const place = $(settings?.mode === 'money' ? 'money-said' : 'said');
+  place.textContent = text;
+  saidTimer = setTimeout(() => { place.textContent = ''; }, 4000);
 }
 
 // ---- What a screen reader is told
@@ -185,6 +191,7 @@ function restyle() {
   drawMemory();
   drawHistory();
   drawConstants();
+  moneyView.restyle(was, how);
 }
 
 // ---- The display
@@ -406,6 +413,7 @@ function setConstants(list) {
   drawConstants();
   // The answer on screen may have used a number that changed.
   if (result) { forget(); work(); }
+  if (settings.mode === 'money') moneyView.draw();
 }
 
 function addConstant() {
@@ -434,9 +442,9 @@ function wireConstants() {
   });
 }
 
-// ---- Basic, Scientific and Units
+// ---- Basic, Scientific, Units and Money
 
-const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion' };
+const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion', money: 'Money' };
 
 function drawMode() {
   const scientific = settings.mode === 'scientific';
@@ -447,7 +455,16 @@ function drawMode() {
   if (!scientific) showFunctions(false);
   drawUnits();
   drawAngle();
+  const money = settings.mode === 'money';
+  $('money').hidden = !money;
+  // On the money screen the same two buttons copy the main figure, or everything.
+  $('copy-sum').textContent = money ? 'Copy all' : 'Copy sum';
+  $('pop-sum').textContent = money ? 'Everything' : 'Sum and answer';
+  if (money) moneyView.draw();
 }
+
+/** Where typing goes: the sum, or on the money screen its first box. */
+const focusMain = () => (settings.mode === 'money' ? moneyView.focus() : input.focus());
 
 function setMode(mode) {
   settings.mode = MODES.includes(mode) ? mode : 'basic';
@@ -499,12 +516,17 @@ const ACTIONS = {
 // ---- Copy: what was shown, to the last digit
 
 async function copy(whole) {
-  if (!result) { say('There is no answer to copy yet.'); return; }
-  const f = shown(result, approx);
-  const answer = `${f.text}${tail(unit)}`;
+  const money = settings.mode === 'money';
+  let text = money ? moneyView.copyText(whole) : null;
+  if (!money && result) {
+    const f = shown(result, approx);
+    const answer = `${f.text}${tail(unit)}`;
+    text = whole ? `${worked} ${f.exact ? '=' : '≈'} ${answer}` : answer;
+  }
+  if (text === null) { say('There is no answer to copy yet.'); return; }
   try {
-    await window.calc.copy(whole ? `${worked} ${f.exact ? '=' : '≈'} ${answer}` : answer);
-    say(whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
+    await window.calc.copy(text);
+    say(money ? (whole ? 'Copied everything.' : 'Copied the figure.') : whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
   } catch (err) {
     failed('It could not be copied')(err);
   }
@@ -606,6 +628,11 @@ function onKey(event) {
   const { key } = event;
   const command = event.ctrlKey || event.metaKey;
   const on = event.target;
+  if (settings.mode === 'money') {      // the sum's keys mean nothing here: only copying is the app's, the rest is the box's
+    const chosen = on.selectionStart !== on.selectionEnd || String(getSelection()) !== '';
+    if (command && !event.altKey && key.toLowerCase() === 'c' && (event.shiftKey || !chosen)) { event.preventDefault(); copy(event.shiftKey); }
+    return;
+  }
   if (command && !event.altKey) {
     const memoryKey = event.ctrlKey && !event.shiftKey && { p: 'm-add', q: 'm-sub', r: 'mr', l: 'mc' }[key.toLowerCase()];
     if (memoryKey) {
@@ -949,7 +976,7 @@ async function start() {
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
     theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', historyWidth: 0,
-    unitFrom: 'km', unitTo: 'mi', constants: [],
+    unitFrom: 'km', unitTo: 'mi', constants: [], rounding: 'half-up',
   };
   settings = clean(was, first, list);
   constants = Calc.readConstants(settings.constants);
@@ -966,6 +993,14 @@ async function start() {
   wireUnits();
   wireConstants();
   wireWhatsNew();
+  moneyView = createMoneyView({
+    how: () => how,
+    constants: () => constants,
+    rounding: () => settings.rounding,
+    onRounding: (rule) => { settings.rounding = rule; saveSettings(); },
+    onChange: keepSession,
+    say,
+  });
   showSection(prefsSection);
   apply(list);
   for (const name of ['decimal', 'thousands']) {
@@ -992,7 +1027,7 @@ async function start() {
   $('mode').addEventListener('keydown', () => { byMouse = false; });
   $('mode').addEventListener('change', () => {
     setMode($('mode').value);
-    if (byMouse) input.focus();
+    if (byMouse) focusMain();
   });
   $('theme-open').addEventListener('click', () => { showSection('appearance'); show('prefs'); });
   $('functions-toggle').addEventListener('click', () => showFunctions(!$('pads').classList.contains('functions')));
@@ -1051,7 +1086,7 @@ async function start() {
   });
   $('update-now').addEventListener('click', () => checkUpdates(true));
 
-  input.focus();
+  focusMain();
   document.documentElement.dataset.ready = '1';
   // With the switch on, the app checks on its own a few seconds after it starts, and every six hours.
   const ask = () => { if (settings.updateCheck === undefined) askAboutUpdates(); };
