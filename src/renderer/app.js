@@ -290,11 +290,7 @@ function addToMemory(sign) {
 function drawMode() {
   const scientific = settings.mode === 'scientific';
   document.documentElement.dataset.mode = settings.mode;
-  for (const button of document.querySelectorAll('.mode button')) {
-    const on = button.dataset.mode === settings.mode;
-    button.classList.toggle('active', on);
-    button.setAttribute('aria-pressed', String(on));
-  }
+  $('mode').value = settings.mode;
   $('sci-keys').hidden = !scientific;
   if (!scientific) showFunctions(false);
   drawAngle();
@@ -610,7 +606,7 @@ function show(id) {
   $('prefs-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
-  if (id === 'help') $('help-body').scrollTop = 0;
+  if (id === 'help') { $('help-search').value = ''; searchHelp(); showTopic('home'); }
   if (id === 'prefs') showSection(prefsSection, true);
 }
 
@@ -639,6 +635,56 @@ function onSectionKey(event) {
   if (step === undefined) return;
   event.preventDefault();
   showSection(SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length], true);
+}
+
+// ---- The Help Center: named topics, one page at a time, and a search over all of them
+
+const topicTabs = () => [...$('help-nav').children];
+const topicIds = () => topicTabs().map((tab) => tab.id.slice('help-tab-'.length));
+let topic = 'home';
+
+function showTopic(name, focus = false) {
+  topic = topicIds().includes(name) ? name : 'home';
+  for (const id of topicIds()) {
+    const on = id === topic;
+    const tab = $(`help-tab-${id}`);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(`help-pane-${id}`).hidden = !on;
+    if (on && focus) tab.focus();
+  }
+  $('help-topic').value = topic;
+  $('help-page').scrollTop = 0;
+}
+
+/** Only the topics that mention what was typed stay listed, and the first of them is shown. */
+function searchHelp() {
+  const wanted = $('help-search').value.trim().toLowerCase();
+  const found = topicIds().filter((id) => !wanted || $(`help-pane-${id}`).textContent.toLowerCase().includes(wanted));
+  for (const id of topicIds()) {
+    $(`help-tab-${id}`).hidden = !found.includes(id);
+    $('help-topic').querySelector(`[value="${id}"]`).hidden = !found.includes(id);
+  }
+  $('help-none').hidden = found.length > 0;
+  if (!found.length) { for (const id of topicIds()) $(`help-pane-${id}`).hidden = true; return; }
+  showTopic(wanted && !found.includes(topic) ? found[0] : topic);
+}
+
+function onTopicKey(event) {
+  const ids = topicIds().filter((id) => !$(`help-tab-${id}`).hidden);
+  const at = Math.max(ids.indexOf(topic), 0);
+  const step = { ArrowDown: 1, ArrowUp: -1, Home: -at, End: ids.length - 1 - at }[event.key];
+  if (step === undefined || !ids.length) return;
+  event.preventDefault();
+  showTopic(ids[(at + step + ids.length) % ids.length], true);
+}
+
+function wireHelp() {
+  for (const tab of topicTabs()) tab.addEventListener('click', () => showTopic(tab.id.slice('help-tab-'.length)));
+  $('help-nav').addEventListener('keydown', onTopicKey);
+  $('help-topic').addEventListener('change', () => showTopic($('help-topic').value));
+  $('help-search').addEventListener('input', searchHelp);
+  for (const link of document.querySelectorAll('#help [data-go]')) link.addEventListener('click', () => showTopic(link.dataset.go, true));
 }
 
 /** A click outside the box closes the dialog, when the press began outside too (a drag that ends there does not). */
@@ -724,10 +770,15 @@ async function start() {
 
   // The mouse leaves the caret where it is; Tab still reaches every key.
   $('pads').addEventListener('mousedown', (event) => event.preventDefault());
-  for (const button of document.querySelectorAll('.mode button')) button.addEventListener('click', (event) => {
-    setMode(button.dataset.mode);
-    if (event.detail) input.focus();      // after a mouse click, Enter still works out the sum
+  // Chosen with the mouse, the sum gets the keyboard back, so Enter still works it out. By keyboard, the list keeps it.
+  let byMouse = false;
+  $('mode').addEventListener('pointerdown', () => { byMouse = true; });
+  $('mode').addEventListener('keydown', () => { byMouse = false; });
+  $('mode').addEventListener('change', () => {
+    setMode($('mode').value);
+    if (byMouse) input.focus();
   });
+  $('theme-open').addEventListener('click', () => { showSection('appearance'); show('prefs'); });
   $('functions-toggle').addEventListener('click', () => showFunctions(!$('pads').classList.contains('functions')));
   for (const key of document.querySelectorAll('.key')) {
     key.addEventListener('click', () => {
@@ -760,6 +811,7 @@ async function start() {
   $('history-keep').addEventListener('change', () => { settings.keepHistory = $('history-keep').checked; saveSettings(); drawHistory(); });
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
   $('help-open').addEventListener('click', () => show('help'));
+  wireHelp();
   $('prefs-close').addEventListener('click', () => $('prefs').close());
   for (const id of SECTIONS) $(`prefs-tab-${id}`).addEventListener('click', () => showSection(id));
   $('prefs-nav').addEventListener('keydown', onSectionKey);

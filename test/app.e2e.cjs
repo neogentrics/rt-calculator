@@ -507,14 +507,48 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await menu('look:solid');
   });
 
-  await step('Help opens at its top, every time', async () => {
-    await win.setViewportSize({ width: 760, height: 560 });
-    for (let i = 0; i < 2; i += 1) {
-      await win.click('#help-open');
-      assert.equal(await win.$eval('#help', (d) => d.scrollTop), 0);
-      await win.$eval('#help', (d) => { d.scrollTop = d.scrollHeight; });
-      await win.click('#help-close');
+  await step('the Help Center shows one named topic at a time, searches them, and opens at its home page every time', async () => {
+    const shown = () => win.$$eval('.help-pane', (panes) => panes.filter((p) => !p.hidden).map((p) => p.id.slice(10)));
+    const size = () => win.$eval('#help', (d) => { const r = d.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join('x'); });
+    await win.setViewportSize({ width: 1600, height: 900 });
+    await win.click('#help-open');
+    assert.deepEqual(await shown(), ['home']);
+    const first = await size();
+    assert.ok(Number(first.split('x')[0]) > 800, `it uses a wide window: ${first}`);
+    for (const id of ['start', 'keys', 'percent', 'scientific', 'history', 'looks', 'updates', 'privacy']) {
+      await win.click(`#help-tab-${id}`);
+      assert.deepEqual(await shown(), [id]);
+      assert.equal(await size(), first, `the same size on ${id}`);
     }
+    await win.focus('#help-tab-privacy');
+    await win.keyboard.press('ArrowDown');
+    assert.deepEqual(await shown(), ['home'], 'the arrow keys go round the topics');
+    await win.click('#help-pane-home [data-go="history"]');
+    assert.deepEqual(await shown(), ['history']);
+    await win.fill('#help-search', 'factorial');
+    assert.deepEqual(await shown(), ['scientific']);
+    assert.equal(await win.isVisible('#help-tab-percent'), false);
+    await win.fill('#help-search', 'zzzz');
+    assert.deepEqual(await shown(), []);
+    assert.equal(await win.isVisible('#help-none'), true);
+    await win.click('#help-close');
+    await win.setViewportSize({ width: 340, height: 560 });
+    await win.click('#help-open');
+    assert.deepEqual(await shown(), ['home']);
+    assert.equal(await win.isVisible('#help-nav'), false);
+    await win.selectOption('#help-topic', 'keys');
+    assert.deepEqual(await shown(), ['keys']);
+    for (const selector of ['#help-close', '#help-search', '#help-topic']) assert.ok(await win.isVisible(selector), selector);
+    assert.equal(await win.$eval('#help', (d) => d.scrollWidth - d.clientWidth), 0, 'nothing is cut off at the side');
+    await win.click('#help-close');
+    await win.setViewportSize({ width: 760, height: 720 });
+  });
+
+  await step('the Theme button is in the header and opens the appearance choices', async () => {
+    assert.match(await win.textContent('#theme-open'), /Theme/);
+    await win.click('#theme-open');
+    assert.equal(await win.isVisible('#prefs-pane-appearance'), true);
+    await win.click('#prefs-close');
   });
 
   await step('dragging over the keys selects nothing, and the numbers grow with the window', async () => {
@@ -601,7 +635,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   await step('Scientific shows its keys, is remembered, and marks what it had to round', async () => {
     await win.setViewportSize({ width: 900, height: 720 });
     assert.equal(await win.isVisible('#sci-keys'), false);
-    await win.click('.mode [data-mode="scientific"]');
+    await win.selectOption('#mode', 'scientific');
     assert.equal(await win.isVisible('#sci-keys'), true);
     await win.setViewportSize({ width: 1100, height: 750 });
     await press('Square root', '9');
@@ -633,7 +667,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.isVisible('.keys.basic'), false);
     await win.click('.key[aria-label="Pi"]');
     assert.equal(await win.isVisible('.keys.basic'), true, 'back to the digits after a function');
-    await win.click('.mode [data-mode="basic"]');
+    await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#functions-toggle'), false);
     await win.setViewportSize({ width: 760, height: 720 });
     await clear();
@@ -671,10 +705,10 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.isVisible('.toolbar #copy-answer'), true);
     assert.equal(await win.$eval('.toolbar h1', (h) => h.getBoundingClientRect().width <= 1), true, 'the name is not written twice');
     const oneLine = () => win.$eval('.toolbar', (bar) => {
-      const boxes = [...bar.querySelectorAll(':scope > .seg, :scope > button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
+      const boxes = [...bar.querySelectorAll(':scope > select, :scope > button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
       return new Set(boxes.map((r) => Math.round(r.top + r.height / 2))).size === 1 && boxes.every((r) => r.right <= window.innerWidth);
     });
-    for (const [width, large] of [[760, false], [600, false], [600, true], [340, false], [340, true]]) {
+    for (const [width, large] of [[960, true], [760, false], [720, false], [600, false], [600, true], [340, false], [340, true]]) {
       await win.setViewportSize({ width, height: 640 });
       await win.evaluate((on) => { if (on) document.documentElement.dataset.text = 'large'; else delete document.documentElement.dataset.text; }, large);
       assert.equal(await oneLine(), true, `the header wraps or is cut off at ${width}${large ? ' with large text' : ''}`);
@@ -717,6 +751,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await app.close();
     await launch();
     await win.setViewportSize({ width: 1000, height: 720 });
+    if (await win.isHidden('#history')) await win.click('#history-toggle');      // a window that starts narrow hides it
     assert.equal(await width(), kept, 'the width is remembered');
     await win.setViewportSize({ width: 760, height: 720 });
     await clear();

@@ -49,7 +49,8 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 - **Basic and Scientific.** Powers, roots, logarithms, trigonometry in degrees or radians, factorials, π and e. An answer that can't be written exactly is marked ≈.
 - **Closing loses nothing:** the sum you were typing and the memory are there next time.
 - **History and memory,** kept on your computer. Clear history with one button, or turn it off.
-- **Copy** the answer, or the whole sum.
+- **Copy** the answer, or the whole sum, from the top of the window.
+- **A Help Center** inside the app: named topics, one page at a time, with a search.
 - **The shared Recon Towers themes, looks and typefaces,** with an Auto theme that follows your system, six typefaces that come with the app and a way to add your own font, checked for readable contrast.
 
 ### What's next

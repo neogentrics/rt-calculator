@@ -25,10 +25,10 @@
 <body>
 <header class="toolbar">
   <h1 class="sr-only" translate="no">RT Calculator</h1>      <!-- the title bar already shows the name -->
-  <div class="seg mode" role="group" aria-label="Calculator mode">
-    <button type="button" data-mode="basic" aria-pressed="true">Basic</button>
-    <button type="button" data-mode="scientific" aria-pressed="false">Scientific</button>
-  </div>
+  <select id="mode" aria-label="Calculator type">
+    <option value="basic">Basic</option>
+    <option value="scientific">Scientific</option>
+  </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
   <button type="button" class="tb-btn" id="copy-menu" popovertarget="copy-pop">Copy</button>
@@ -36,6 +36,7 @@
     <button type="button" class="tb-btn" id="pop-answer">Answer</button>
     <button type="button" class="tb-btn" id="pop-sum">Sum and answer</button>
   </div>
+  <button type="button" class="tb-btn" id="theme-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Theme</button>
   <button type="button" class="tb-btn" id="history-toggle" aria-controls="history" aria-expanded="true">History</button>
   <button type="button" class="tb-btn" id="help-open" aria-haspopup="dialog">Help</button>
 </header>
@@ -195,12 +196,50 @@
 </dialog>
 <dialog class="shortcuts help" id="help" aria-labelledby="help-title">
   <div class="help-head">
-    <h2 id="help-title" tabindex="-1" autofocus>Help</h2>
+    <h2 id="help-title" tabindex="-1" autofocus>Help Center</h2>
+    <input type="search" id="help-search" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <button type="button" class="tb-btn" id="help-close">Close</button>
     <p class="hint" id="help-update" hidden><span id="help-update-text"></span> <button type="button" class="tb-btn" id="help-update-open">Open the download page</button><button type="button" class="tb-btn" id="help-update-restart" hidden>Restart to update</button></p>
   </div>
-  <div class="help-body" id="help-body">
-    <div class="help-cols">
-      <section>
+  <div class="help-body">
+    <div class="help-nav" id="help-nav" role="tablist" aria-label="Help topics" aria-orientation="vertical">
+      <button type="button" role="tab" id="help-tab-home" aria-controls="help-pane-home">Help Center home</button>
+      <button type="button" role="tab" id="help-tab-start" aria-controls="help-pane-start">Getting started</button>
+      <button type="button" role="tab" id="help-tab-keys" aria-controls="help-pane-keys">Keys</button>
+      <button type="button" role="tab" id="help-tab-percent" aria-controls="help-pane-percent">Percent</button>
+      <button type="button" role="tab" id="help-tab-scientific" aria-controls="help-pane-scientific">Scientific</button>
+      <button type="button" role="tab" id="help-tab-history" aria-controls="help-pane-history">History and memory</button>
+      <button type="button" role="tab" id="help-tab-looks" aria-controls="help-pane-looks">Themes and settings</button>
+      <button type="button" role="tab" id="help-tab-updates" aria-controls="help-pane-updates">Updates</button>
+      <button type="button" role="tab" id="help-tab-privacy" aria-controls="help-pane-privacy">Your sums and your privacy</button>
+    </div>
+    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
+    <div class="help-page" id="help-page">
+      <section class="help-pane" id="help-pane-home" role="tabpanel" aria-labelledby="help-tab-home">
+        <h3>New here?</h3>
+        <p class="hint">Type a sum, or click the keys, then press Enter or =.</p>
+        <div class="actions">
+          <button type="button" class="tb-btn" data-go="start">Getting started</button>
+          <button type="button" class="tb-btn" data-go="keys">Keys</button>
+          <button type="button" class="tb-btn" data-go="scientific">Scientific</button>
+          <button type="button" class="tb-btn" data-go="history">History and memory</button>
+        </div>
+        <h4>Common questions</h4>
+        <h5>Why is there a ≈ before my answer?</h5>
+        <p class="hint">It can’t be written exactly in the digits shown, so it is rounded. See <button type="button" class="help-link" data-go="scientific">Scientific</button>.</p>
+        <h5>Is my sum kept when I close?</h5>
+        <p class="hint">Yes. The sum you were typing and the memory are there next time. See <button type="button" class="help-link" data-go="history">History and memory</button>.</p>
+        <h5>Does it send anything anywhere?</h5>
+        <p class="hint">Only the update check, and only if you say yes. See <button type="button" class="help-link" data-go="privacy">your privacy</button>.</p>
+      </section>
+      <section class="help-pane" id="help-pane-start" role="tabpanel" aria-labelledby="help-tab-start" hidden>
+        <h3>Getting started</h3>
+        <p class="hint">Type a whole sum, like <b>12.5% of 80 + 3</b>, or paste one. Press Enter or = and the answer is under it. Esc clears.</p>
+        <p class="hint">The list at the top left chooses the calculator: <b>Basic</b> or <b>Scientific</b>.</p>
+        <p class="hint"><b>Copy answer</b> and <b>Copy sum</b> are at the top. In a narrow window they are one <b>Copy</b> button.</p>
+        <p class="hint"><b>History</b> shows or hides the sums you have done. <b>Theme</b> changes the colours and the look.</p>
+      </section>
+      <section class="help-pane" id="help-pane-keys" role="tabpanel" aria-labelledby="help-tab-keys" hidden>
         <h3>Keys</h3>
         <dl>
           <dt>Enter or =</dt><dd>Work out the sum</dd>
@@ -218,18 +257,18 @@
           <dt>← →</dt><dd>On the line beside History: make it wider or narrower (or drag it)</dd>
         </dl>
       </section>
-      <section>
+      <section class="help-pane" id="help-pane-percent" role="tabpanel" aria-labelledby="help-tab-percent" hidden>
         <h3>Percent</h3>
         <dl>
-          <dt data-sum="12.5% of 80">12.5% of 80</dt><dd>10</dd>
+          <dt>12.5% of 80</dt><dd>10</dd>
           <dt>200 + 10%</dt><dd>220: a tenth of 200 is added</dd>
           <dt>200 − 10%</dt><dd>180</dd>
           <dt>200 × 10%</dt><dd>20</dd>
         </dl>
       </section>
-      <section>
+      <section class="help-pane" id="help-pane-scientific" role="tabpanel" aria-labelledby="help-tab-scientific" hidden>
         <h3>Scientific</h3>
-        <p class="hint">Choose Scientific at the top. In a narrow window, Functions shows the extra keys. You can also type them: the keys and typing mean the same.</p>
+        <p class="hint">Choose Scientific in the list at the top left. In a narrow window, Functions shows the extra keys. You can also type them: the keys and typing mean the same.</p>
         <dl>
           <dt>2^10</dt><dd>A power</dd>
           <dt>√2, ∛27</dt><dd>Square and cube roots (or sqrt, cbrt)</dd>
@@ -243,16 +282,34 @@
         </dl>
         <p class="hint">An answer that can’t be written exactly is marked ≈.</p>
       </section>
-      <section>
-        <h3>Private</h3>
-        <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes (Preferences, or Check for Updates in the Help menu): it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub. Your history and settings stay in a folder on this computer, and so do the sum you are typing and the memory, so closing loses nothing.</p>
+      <section class="help-pane" id="help-pane-history" role="tabpanel" aria-labelledby="help-tab-history" hidden>
+        <h3>History and memory</h3>
+        <p class="hint">Each sum you work out is listed in History. Click one to bring it back. <b>Clear history</b> empties the list, and unticking <b>Keep history</b> stops new sums being saved.</p>
+        <p class="hint">Drag the line beside History, or use the arrow keys on it, to make it wider or narrower. Double-click the line for the usual width.</p>
+        <p class="hint"><b>MC MR M+ M−</b> clear, recall, add to and subtract from the memory.</p>
+        <p class="hint">Closing loses nothing: the sum you were typing and the memory are kept on this computer and are there next time.</p>
+      </section>
+      <section class="help-pane" id="help-pane-looks" role="tabpanel" aria-labelledby="help-tab-looks" hidden>
+        <h3>Themes and settings</h3>
+        <p class="hint"><b>Theme</b>, at the top, opens Preferences on Appearance: colours, looks, typefaces, your own font and large text.</p>
+        <p class="hint">Preferences also sets how many digits are shown, and the decimal and thousands marks.</p>
         <p class="hint">Preferences can export your settings to a file and import them on another computer. History and memory are not in that file.</p>
       </section>
+      <section class="help-pane" id="help-pane-updates" role="tabpanel" aria-labelledby="help-tab-updates" hidden>
+        <h3>Updates</h3>
+        <p class="hint">The update check is off until you say yes (Preferences, then Updates). Check for Updates in the Help menu asks once whenever you choose it.</p>
+        <p class="hint">The installed Windows app and the Linux AppImage download a new version in the background and offer <b>Restart to update</b>. The portable file, the .deb, the .rpm, the .tar.gz and the Mac app tell you and offer the download page.</p>
+      </section>
+      <section class="help-pane" id="help-pane-privacy" role="tabpanel" aria-labelledby="help-tab-privacy" hidden>
+        <h3>Your sums and your privacy</h3>
+        <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes: it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub.</p>
+        <p class="hint">Your history and settings stay in a folder on this computer, and so do the sum you are typing and the memory.</p>
+      </section>
+      <p class="hint" id="help-none" role="status" hidden>No guide mentions that.</p>
     </div>
   </div>
   <div class="help-foot">
     <p class="hint" id="version"></p>
-    <button type="button" class="tb-btn" id="help-close">Close</button>
   </div>
 </dialog>
 <script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>

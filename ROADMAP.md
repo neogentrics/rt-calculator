@@ -27,6 +27,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Renamed (owner's decision, 18 December 2026):** the app is RT Calculator, one of the RT Essentials apps. That rename is release **1.1.0**, so the releases planned below as v1.1 onward are each one minor number later than written here (scientific and units become 1.2, and so on). The tables are not renumbered yet.
 
+**Release 1.2.0 (23 December 2026):** scientific mode, chosen from a list in the header; keys coloured by what they do; a Help Center; History that can be resized; the sum and memory kept on closing; recon-theme v0.7.2; a Fedora `.rpm` and an AppImage that needs no libfuse2. Unit conversions come later; see `docs/releases/v1.2.0.md`.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |

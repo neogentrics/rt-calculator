@@ -32,16 +32,16 @@ const SCREENS = {
     'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
     'history title': '.history h2', 'history switch': '.keep', 'history sums': '.h-sum', 'history answers': '.h-answer', 'history clear': '#history-clear',
   },
-  scientific: { 'scientific keys': '#sci-keys .key', 'keys beside them': '.keys.basic .key', 'the switch': '.mode button', 'degrees': '#angle' },
+  scientific: { 'scientific keys': '#sci-keys .key', 'keys beside them': '.keys.basic .key', 'the calculator list': '#mode', 'degrees': '#angle' },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
   // Preferences, one screen for each section (the others are hidden while one is on show).
   prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'picker headings': '#prefs-pane-appearance .rt-sec h3', 'picker group names': '#prefs-pane-appearance .rt-group', 'picker choices': '#prefs-pane-appearance .rt-name', 'picker notes': '#prefs-pane-appearance .rt-note, #prefs-pane-appearance .rt-blurb', 'preferences close': '#prefs-close' },
   prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
   prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
-  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd' },
+  help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
-  helpEnd: { 'help notes': '#help .hint', 'help close': '#help-close' },
+  helpEnd: { 'help notes': '#help .hint', 'help links': '#help .help-link', 'help close': '#help-close' },
 };
 
 /** Put sample words on a screen, the way the app writes them. */
@@ -223,13 +223,13 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
       const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs' }[screen];
-      const section = { prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file' }[screen];
+      const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file' }[screen];
       if (dialog) {
         await win.evaluate(([id, end, one]) => {
           const box = document.getElementById(id);
           box.showModal();
-          if (one) document.getElementById(`prefs-tab-${one}`).click();
-          const scrolls = box.querySelector('.help-body') || box;
+          if (one) document.getElementById(`${id}-tab-${one}`).click();
+          const scrolls = box.querySelector('.help-page') || box;
           scrolls.scrollTop = end ? scrolls.scrollHeight : 0;
           document.activeElement.blur();
         }, [dialog, screen === 'helpEnd', section]);
