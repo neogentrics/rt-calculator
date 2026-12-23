@@ -330,4 +330,6 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 #money-table thead th { position: sticky; top: 0; background: var(--page); font-weight: 700; }
 #money-table tr > :first-child { text-align: left; }
 
+/* The shared What's new window is at least 22rem wide, which is wider than this app's narrowest window. */
+:root dialog.wn { width: min(clamp(22rem, 76vw, 66rem), calc(100vw - 8px)); }
 .help-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

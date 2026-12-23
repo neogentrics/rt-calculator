@@ -197,6 +197,7 @@
         ['Total paid', money(got.paid)],
         ['Paid off in', span(got.rows.length)],
       ];
+      if (terms.extra.gt(0)) lines.splice(1, 0, ['Each month with the extra', money(got.payment.plus(terms.extra))]);
       const notes = ['Interest is worked out each month at one twelfth of the yearly rate.'];
       if (extra) {
         const plain = schedule({ ...terms, extra: new D(0), lump: null }, round);

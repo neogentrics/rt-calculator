@@ -24,6 +24,7 @@ test('a 30-year loan: the payment, the totals, and a schedule that ends at nothi
 test('paying extra: each month, or once, shortens the loan and says by how much', () => {
   const monthly = lines(run('loan', { amount: '200000', rate: '6', length: '360', unit: 'months', extra: '200' }));
   assert.strictEqual(monthly['Total interest'], '151876.18');
+  assert.strictEqual(monthly['Each month with the extra'], '1399.10');
   assert.strictEqual(monthly['Paid off in'], '21 years');
   assert.strictEqual(monthly['Interest saved by paying extra'], '79800.86');
   assert.strictEqual(monthly['Sooner by'], '9 years');
