@@ -19,7 +19,7 @@ A calculator for your own computer that gives exact answers and sends nothing an
 RT Calculator is one of the **RT Essentials** apps from the Recon Towers Dev Department, with RT Photos and RT Media Player. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: 1.0, the plain calculator.** The rest of the
+> **Status: 1.2, plain and scientific.** The rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download
@@ -33,8 +33,9 @@ Get it from the [releases page](https://github.com/neogentrics/rt-calculator/rel
 | `RT-Calculator-Setup-<version>.exe` | Windows: installs it for you only |
 | `RT-Calculator-<version>-Portable.exe` | Windows: nothing to install |
 | `RT-Calculator-<version>-mac-arm64.dmg`, `-mac-x64.dmg` | Mac: Apple Silicon, and Intel |
-| `RT-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it |
+| `RT-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it. No need to install libfuse2 |
 | `RT-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |
+| `RT-Calculator-<version>-linux-x86_64.rpm` | Linux: Fedora |
 | `RT-Calculator-<version>-linux-x64.tar.gz` | Linux: unpack and run `rt-calculator` |
 
 RT Calculator was called Recon Calculator before 1.1.0. It installs as a separate app in its own folder. If you have Recon Calculator, it keeps working and is left alone: keep both, or remove the old one yourself when you are ready. Your history and settings are copied across once, on this computer, the first time RT Calculator starts, and the old copy is never deleted.
@@ -45,15 +46,18 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 
 - **Exact answers.** 0.1 + 0.2 is 0.3, checked against a table of 500 known sums.
 - **Type or paste a whole sum,** with percent and brackets. Every key works from the keyboard.
+- **Basic and Scientific.** Powers, roots, logarithms, trigonometry in degrees or radians, factorials, π and e. An answer that can't be written exactly is marked ≈.
+- **Closing loses nothing:** the sum you were typing and the memory are there next time.
 - **History and memory,** kept on your computer. Clear history with one button, or turn it off.
-- **Copy** the answer, or the whole sum.
+- **Copy** the answer, or the whole sum, from the top of the window.
+- **A Help Center** inside the app: named topics, one page at a time, with a search.
 - **The shared Recon Towers themes, looks and typefaces,** with an Auto theme that follows your system, six typefaces that come with the app and a way to add your own font, checked for readable contrast.
 
 ### What's next
 
 These are plans, in order. None of them is built yet.
 
-- **Scientific and units.**
+- **Unit conversions.**
 - **Money:** loan and mortgage schedules, savings, tips, discounts.
 - **Graphs.**
 - **Show the work:** algebra and calculus answers with each step in plain words.
@@ -83,7 +87,7 @@ npm run test:app      the app used by keys and keyboard (Linux without a screen:
 npm run test:looks    contrast in every theme and look
 npm run smoke         the app starts and does a sum
 npm run dist:win      a Windows installer and a portable file, in dist/
-npm run dist:linux    an AppImage, a .deb and a .tar.gz
+npm run dist:linux    an AppImage, a .deb, an .rpm and a .tar.gz (needs rpmbuild)
 npm run dist:mac      disk images for Intel and Apple Silicon (on a Mac)
 ```
 

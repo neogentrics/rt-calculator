@@ -15,6 +15,8 @@ const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
 const { copyOnce, oldFolder } = require('./legacy-data');
 const { store } = require('./store');
+const { keeper } = require('./session-keeper');
+const installed = require('./installed');
 const updates = require('./updates');
 const { refusePortable } = require('./core/system-check/system-check');
 const { place, MIN } = require('./window-state');
@@ -135,7 +137,12 @@ function open() {
   ipcMain.handle('fonts:read', async (event, id) => (await fonts()).read(id));
   ipcMain.handle('fonts:write', async (event, meta, bytes) => (await fonts()).write(meta, new Uint8Array(bytes)));
   ipcMain.handle('fonts:remove', async (event, id) => (await fonts()).remove(id));
-  ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), version: app.getVersion() }));
+  const typed = keeper(files, (message) => dialog.showMessageBoxSync(BrowserWindow.getAllWindows()[0], {
+    type: 'warning', title: 'RT Calculator', message: 'Your sum and memory can’t be saved, so the calculator is staying open.',
+    detail: `${message}\n\nTo close without them, clear both first (C and MC).`, buttons: ['Back to the calculator'],
+  }));
+  ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), session: files.session(), version: app.getVersion() }));
+  ipcMain.handle('save-session', (event, value) => typed.save(value));
   ipcMain.handle('save-settings', (event, settings) => { menu(settings); return files.saveSettings(settings); });
   ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));
   ipcMain.handle('export-settings', exportSettings);
@@ -174,6 +181,7 @@ function open() {
   if (bounds.x !== undefined) win.setBounds(bounds);
   if (maximized) win.maximize();
   if (!SMOKE) remember(win, files);
+  win.on('close', (event) => { if (!typed.mayClose()) event.preventDefault(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -199,6 +207,7 @@ if (refusePortable({ app, dialog, name: 'RT Calculator' })) {
   app.quit();
 } else {
   app.whenReady().then(open);
+  app.whenReady().then(() => installed.write(app));
   app.on('second-instance', () => {
     const [win] = BrowserWindow.getAllWindows();
     if (win?.isMinimized()) win.restore();

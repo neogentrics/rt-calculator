@@ -19,6 +19,8 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
     .filter((g) => g.submenu.length);
   const looks = lookList.looks.map(({ id, label }) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
 
+  const mode = (id, label) => ({ id: `mode:${id}`, label, type: 'radio', checked: (settings.mode || 'basic') === id, click: () => send('mode', id) });
+
   return [
     ...(mac ? [{
       label: 'RT Calculator',
@@ -49,6 +51,9 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
       label: '&View',
       submenu: [
         item('history', 'Show or Hide History'),
+        { type: 'separator' },
+        mode('basic', 'Basic'),
+        mode('scientific', 'Scientific'),
         { type: 'separator' },
         { label: 'Theme', submenu: [theme('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
         { label: 'Look', submenu: looks },

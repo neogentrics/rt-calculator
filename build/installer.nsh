@@ -6,6 +6,13 @@
   !insertmacro reconSystemCheck
 !macroend
 ;
+; The app says it is installed, for other Recon apps (src/main/installed.js). Removed with it, but not by an update.
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    Delete "$APPDATA\Recon Towers\app-link\installed\recon-calculator.json"
+  ${endIf}
+!macroend
+;
 ; RT Calculator was called Recon Calculator before 1.1.0. It has its own app id, install folder, shortcuts and uninstall entry,
 ; so it installs as a separate app. This installer never looks at, changes, moves or removes an installed Recon Calculator,
 ; which keeps its own folder, shortcuts and update feed and keeps working. The first screen says so.

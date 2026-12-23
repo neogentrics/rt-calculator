@@ -38,7 +38,7 @@ test('a sum that can’t be done says why, in words', () => {
     ['1,5 + 1', 'comma'], ['1,0000', 'number'], [',5', 'comma'], ['1.2.3', 'number'],
     ['1 000', 'missing-sign'], ['(2)3', 'missing-sign'], ['10%(5)', 'missing-sign'],
     ['6 ÷ 2(1 + 2)', 'two-ways'], ['5%%', 'percent'], ['5 of 10', 'of'],
-    ['2 + apples', 'unknown'], ['$5', 'unknown'], ['2^3', 'unknown'], ['2 = 2', 'unknown'], ['Infinity', 'unknown'], ['NaN', 'unknown'],
+    ['2 + apples', 'unknown'], ['$5', 'unknown'], ['2 ^', 'unfinished'], ['2 = 2', 'unknown'], ['Infinity', 'unknown'], ['NaN', 'unknown'],
     ['1e99999', 'too-big'], ['1e10000 × 1e10000 × 1e10000', 'too-big'],
     [`${'('.repeat(300)}1${')'.repeat(300)}`, 'too-deep'], [`${'-'.repeat(300)}1`, 'too-deep'], ['1'.repeat(50001), 'too-long'],
   ];

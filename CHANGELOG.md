@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.2.0 (23 December 2026, scientific mode)
+
+- Added: **Scientific** beside **Basic**, chosen from a list at the top or in the View menu ([#50](https://github.com/neogentrics/rt-calculator/issues/50)): powers, square and cube roots, ln and log, trigonometry and its inverses and hyperbolics, degrees or radians (shown on screen), factorial, π, e, |x| and ×10ˣ. Exact results stay exact; anything that has to be rounded is worked to 40 digits with decimal.js 10.6.0 (MIT) and marked ≈.
+- Changed: keys are coloured by what they do, following the theme; High Contrast outlines them in different styles ([#44](https://github.com/neogentrics/rt-calculator/issues/44)).
+- Fixed: in a large window the keys no longer grow out of proportion to the text and the pop-ups; the narrow layout is as it was ([#45](https://github.com/neogentrics/rt-calculator/issues/45), [#38](https://github.com/neogentrics/rt-calculator/issues/38)).
+- Fixed: closing keeps the typed sum and the memory, quietly, and brings them back ([#46](https://github.com/neogentrics/rt-calculator/issues/46)).
+- Fixed: long answers are whole in History ([#47](https://github.com/neogentrics/rt-calculator/issues/47)); Preferences keeps one height on every section ([#48](https://github.com/neogentrics/rt-calculator/issues/48)); Help closes on a click outside and Ctrl+A selects the sum ([#49](https://github.com/neogentrics/rt-calculator/issues/49)).
+- Changed: Help is a **Help Center** like the other RT apps have: named topics, one page at a time, a search, and a list of topics that folds into one box in a narrow window ([#51](https://github.com/neogentrics/rt-calculator/issues/51)).
+- Added: History can be made wider or narrower, by dragging the line beside it or with the arrow keys, and stays that way ([#52](https://github.com/neogentrics/rt-calculator/issues/52)).
+- Changed: the app's name is no longer repeated in the window ([#53](https://github.com/neogentrics/rt-calculator/issues/53)); **Copy answer** and **Copy sum** are in the header, one **Copy** button in a narrow window ([#54](https://github.com/neogentrics/rt-calculator/issues/54)).
+- Added: a **Theme** button in the header. The shared theme is recon-theme v0.7.2: looks that can be seen on every colour, outlined buttons in High Contrast, and the new picker layout.
+- Added: an installed copy lists itself for the other Recon Towers apps ([#35](https://github.com/neogentrics/rt-calculator/issues/35)); the Windows uninstaller takes its line out.
+- Added: a Fedora `.rpm`. Changed: the AppImage has a static runtime and no longer needs libfuse2.
+- Changed: semver and minimatch are raised past the versions with advisories.
 - Added: the shared system check from recon-core v0.8.0 (`src/main/core/system-check/`). The Windows installer stops on a Windows older than 10 version 22H2 (build 19045), on 32-bit Windows and on Windows Server, before anything is written; a silent install ends with exit code 1633. The portable file says the same when it starts. A copy already installed keeps working, and the updater offers it nothing there and says why.
 - Changed: CI proves both sides on the Windows runner (which is a server): the real refusal, a faked old Windows, and an install on a faked supported one. The test overrides are in the recon-core piece's README.
 

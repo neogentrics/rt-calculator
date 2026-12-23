@@ -2,12 +2,13 @@
 
 RT Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, before every release. **Nothing here is GPL or AGPL, except in the Linux AppImage, which carries GPL 3 code: see [In the Linux AppImage](#in-the-linux-appimage).**
 
-## In the app (16 December 2026)
+## In the app (23 December 2026)
 
 | Component | Licence | Used for |
 |---|---|---|
 | Electron (and the Chromium it carries) | MIT, with Chromium's own notices (they ship with the app as `LICENSES.chromium.html`) | The window |
 | fraction.js 5.3.4, by Robert Eisele | MIT (text below, read from the package's `LICENSE`) | Exact arithmetic: every number is a fraction of whole numbers |
+| decimal.js 10.6.0, by Michael Mclaughlin | MIT (text below, read from the package's `LICENCE.md`) | Roots, powers, logarithms and trigonometry in Scientific, where the answer has to be rounded |
 | electron-updater 6.8.11 | MIT (text below, read from the package's `LICENSE`) | Looks for a newer version and, in the installed Windows app and the Linux AppImage, downloads it (the shared updater, `src/main/core/updater/`). Only after you say yes |
 | builder-util-runtime 9.7.0 | MIT (text below, read from the package's `LICENSE`) | Part of electron-updater |
 | debug 4.4.3 | MIT (text below, read from the package's `LICENSE`) | Part of electron-updater |
@@ -22,7 +23,7 @@ RT Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-source c
 | lazy-val 1.0.5 | MIT (the package names this licence and holds no licence file; the standard text, with the author named in its `package.json`, is below) | Part of electron-updater |
 | lodash.escaperegexp 4.1.2 | MIT (text below, read from the package's `LICENSE`) | Part of electron-updater |
 | lodash.isequal 4.5.0 | MIT (text below, read from the package's `LICENSE`) | Part of electron-updater |
-| semver 7.7.4 | ISC (text below, read from the package's `LICENSE`) | Part of electron-updater |
+| semver 7.8.6 | ISC (text below, read from the package's `LICENSE`) | Part of electron-updater |
 | tiny-typed-emitter 2.1.0 | MIT (text below, read from the package's `LICENSE`) | Part of electron-updater |
 | recon-theme (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
 | Atkinson Hyperlegible Next | SIL Open Font License 1.1 (the font's own `LICENSE.txt` ships beside its files, and the text is below) | One of the six typefaces the theme offers (`src/renderer/shared/theme/fonts/atkinson-hyperlegible-next/`) |
@@ -46,24 +47,143 @@ Checked on 8 December 2026 by reading each author's own page or download: the ns
 
 ## In the Mac and Linux packages
 
-The `.dmg`, `.deb` and `.tar.gz` hold the app, Electron, fraction.js and the libraries electron-updater uses, as listed above, and no other library. The `.deb` names the libraries it needs and the system supplies them.
+The `.dmg`, `.deb`, `.rpm` and `.tar.gz` hold the app, Electron, fraction.js, decimal.js and the libraries electron-updater uses, as listed above, and no other library. The `.deb` and `.rpm` name the libraries they need and the system supplies them.
 
 ## In the Linux AppImage
 
-The `.AppImage` holds the same, and six system libraries that electron-builder puts in its `usr/lib`. RT Calculator has no tray icon and does not use the first two itself.
+The `.AppImage` holds the same, six system libraries that electron-builder puts in its `usr/lib`, and the runtime at the front of the file that mounts it. RT Calculator has no tray icon and does not use libindicator or libappindicator itself.
 
 **The restrictions in RT Calculator's own LICENSE do not apply to these libraries. Each is yours to use, change and share under its own licence.**
 
-| Library | Version | Licence | Source |
-|---|---|---|---|
-| libindicator (`libindicator.so.7`) | Ubuntu `libindicator7` 12.10.2+14.04.20140402-0ubuntu1, unmodified | GPL 3 ([text below](#gnu-general-public-license-3)), as its copyright file says | [Source for this version](https://launchpad.net/ubuntu/+source/libindicator/12.10.2+14.04.20140402-0ubuntu1) |
-| libappindicator (`libappindicator.so.1`) | Ubuntu `libappindicator1` 12.10.1+13.10.20130920-0ubuntu4, unmodified | As its copyright file says: LGPL 2.1 for `app-indicator.c`, `app-indicator.h`, the enum-type files and the Python bindings; GPL 3 for its other files (both texts below) | [Source for this version](https://launchpad.net/ubuntu/+source/libappindicator/12.10.1+13.10.20130920-0ubuntu4) |
-| libnotify (`libnotify.so.4`) | As supplied by electron-builder | LGPL 2.1 or later (text below) | [Ubuntu's source package](https://launchpad.net/ubuntu/+source/libnotify) |
-| GConf (`libgconf-2.so.4`) | As supplied by electron-builder | LGPL 2 or later | [Ubuntu's source package](https://launchpad.net/ubuntu/+source/gconf) |
-| libXss (`libXss.so.1`) | As supplied by electron-builder | MIT/X11 | [Ubuntu's source package](https://launchpad.net/ubuntu/+source/libxss), with its copyright notices |
-| libXtst (`libXtst.so.6`) | As supplied by electron-builder | MIT/X11 | [Ubuntu's source package](https://launchpad.net/ubuntu/+source/libxtst), with its copyright notices |
+The libraries are copied unmodified from Ubuntu 18.04 by electron-builder's AppImage tools (release 20251108; the [build scripts](https://github.com/electron-userland/electron-builder-binaries/tree/master/packages/appimage)).
 
-The versions of the first two were established on 16 December 2026: the files in our AppImage are byte for byte the ones in those Ubuntu packages (SHA-256 `3b61ae34…c7a0` and `033b8803…2145`).
+| Library | Ubuntu 18.04 package | Licence | Source |
+|---|---|---|---|
+| libindicator (`libindicator3.so.7`) | `libindicator3-7` 16.10.0+18.04.20180321.1-0ubuntu1 | GPL 3 ([text below](#gnu-general-public-license-3)) | [Source for this version](https://launchpad.net/ubuntu/+source/libindicator/16.10.0+18.04.20180321.1-0ubuntu1) |
+| libappindicator (`libappindicator3.so.1`) | `libappindicator3-1` 12.10.1+18.04.20180322.1-0ubuntu1 | LGPL 2.1 for some of its files and GPL 3 for the others (both texts below) | [Source for this version](https://launchpad.net/ubuntu/+source/libappindicator/12.10.1+18.04.20180322.1-0ubuntu1) |
+| libnotify (`libnotify.so.4`) | `libnotify4`, bionic | LGPL 2.1 or later (text below) | [Ubuntu's source package](https://launchpad.net/ubuntu/bionic/+source/libnotify) |
+| GConf (`libgconf-2.so.4`) | `libgconf-2-4`, bionic | LGPL 2 or later | [Ubuntu's source package](https://launchpad.net/ubuntu/bionic/+source/gconf) |
+| libXss (`libXss.so.1`) | `libxss1`, bionic | MIT/X11 | [Ubuntu's source package](https://launchpad.net/ubuntu/bionic/+source/libxss), with its copyright notices |
+| libXtst (`libXtst.so.6`) | `libxtst6`, bionic | MIT/X11 | [Ubuntu's source package](https://launchpad.net/ubuntu/bionic/+source/libxtst), with its copyright notices |
+
+### The AppImage runtime
+
+[type2-runtime](https://github.com/AppImage/type2-runtime) release 20251108, which holds, statically linked:
+
+| Part | Licence |
+|---|---|
+| The runtime itself | MIT (text below) |
+| libfuse | LGPL 2.1 (text below). The source, and the scripts to rebuild the runtime with a changed libfuse, are in the type2-runtime repository |
+| squashfuse | BSD 2-clause (text below) |
+| Zstandard (libzstd) | BSD 3-clause (text below) |
+| zlib | [zlib licence](https://zlib.net/zlib_license.html) |
+| musl libc | MIT ([copyright](https://git.musl-libc.org/cgit/musl/tree/COPYRIGHT): © 2005-2020 Rich Felker and others) |
+
+```
+MIT License
+
+Copyright (c) 2004-23 probonopd
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The AppImage runtime executable contains statically linked code from
+the following third party libraries, which are licensed under
+the following terms:
+
+* musl libc, licensed under the terms of
+  https://git.musl-libc.org/cgit/musl/tree/COPYRIGHT
+* libfuse, licensed under the terms of
+  https://github.com/libfuse/libfuse/blob/master/LGPL2.txt
+* squashfuse, licensed under the terms of
+  https://github.com/vasi/squashfuse/blob/master/LICENSE
+* libzstd, licensed under the terms of
+  https://github.com/facebook/zstd/blob/dev/LICENSE
+* zlib, licensed under the terms of
+  https://zlib.net/zlib_license.html
+```
+
+```
+The squashfuse distribution as a whole is copyright Dave
+Vasilevsky and is subject to the copyright notice reproduced at
+the bottom of this file.
+
+The file squashfs_fs.h is copyright Phillip Lougher and, with his permission,
+subject to the same license.
+
+
+Copyright (c) 2012 Dave Vasilevsky <dave@vasilevsky.ca>
+                   Phillip Lougher <phillip@squashfs.org.uk>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR(S) ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHOR(S) BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+```
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Used to test and build, not shipped in the app
 
@@ -101,6 +221,33 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+## decimal.js
+
+```
+The MIT Licence.
+
+Copyright (c) 2025 Michael Mclaughlin
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## GNU Lesser General Public License 2.1
@@ -1987,7 +2134,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### semver 7.7.4 (ISC)
+### semver 7.8.6 (ISC)
 
 ```
 The ISC License
