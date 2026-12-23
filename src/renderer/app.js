@@ -784,55 +784,28 @@ function askAboutUpdates() {
 
 // ---- What's new: once after an update, the notes of the versions since the one last shown; again whenever asked
 
-let allNotes = false;
+let whatsNew;             // the shared window (core/whats-new)
 
-function drawNotesView() {
-  $('whats-new-notes').dataset.view = allNotes ? 'all' : 'short';
-  $('whats-new-more').textContent = allNotes ? 'Show less' : 'Show every change';
-  $('whats-new-more').setAttribute('aria-expanded', String(allNotes));
-}
-
-function noteSection({ version, points, changes }) {
-  const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: className ?? '' });
-  const section = el('section', '', 'wn-version');
-  section.append(el('h3', `Version ${version}`));
-  if (points.length) {
-    const list = el('ul', '', 'wn-points');
-    list.append(...points.map(({ title, text }) => {
-      const li = el('li');
-      li.append(el('strong', title), el('span', text));
-      return li;
-    }));
-    section.append(list);
-  }
-  const full = el('ul', '', points.length ? 'wn-full' : 'wn-full wn-always');
-  full.append(...changes.map((line) => el('li', line)));
-  section.append(full);
-  return section;
-}
-
-/** Returns whether the window opened. Asked for by name, it also says when there is nothing to show. */
+/** Returns whether the window opened. Asked for by name, it opens even with nothing to show, and says so. */
 async function openWhatsNew(asked) {
   let notes = null;
   try { notes = await window.calc.whatsNew(asked); } catch { /* nothing to show */ }
-  if (!notes || (!asked && !notes.entries.length)) return false;
-  $('whats-new-title').textContent = `What’s new in RT Calculator ${notes.version}`;
-  const entries = notes.entries.map(noteSection);
-  $('whats-new-notes').replaceChildren(...(entries.length ? entries : [Object.assign(document.createElement('p'), { textContent: 'There are no notes for this version in this copy. “Read them online” has them all.' })]));
-  $('whats-new-more').hidden = !notes.entries.some((e) => e.points.length);
-  allNotes = false;
-  drawNotesView();
-  show('whats-new');
-  $('whats-new-notes').scrollTop = 0;
+  if (!notes && !asked) return false;
+  for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  whatsNew.show({ heading: `What’s new in RT Calculator${notes ? ` ${notes.version}` : ''}`, entries: notes?.entries ?? [] });
   return true;
 }
 
 function wireWhatsNew() {
-  $('whats-new-more').addEventListener('click', () => { allNotes = !allNotes; drawNotesView(); });
-  $('whats-new-online').addEventListener('click', () => window.calc.openChangelog());
-  $('whats-new-close').addEventListener('click', () => $('whats-new').close());
+  whatsNew = window.RTWhatsNew.create({
+    openOnline: () => window.calc.openChangelog(),
+    // Its buttons are the app's buttons, and it closes on a click outside like the other windows here.
+    onBuilt: (dialog) => {
+      for (const button of dialog.querySelectorAll('button')) button.classList.add('tb-btn');
+      closeOnOutsideClick(dialog);
+    },
+  });
   $('help-whats-new').addEventListener('click', () => openWhatsNew(true));
-  closeOnOutsideClick($('whats-new'));
 }
 
 // ---- Dialogs and the menu bar
@@ -1092,7 +1065,7 @@ async function start() {
   const ask = () => { if (settings.updateCheck === undefined) askAboutUpdates(); };
   // After an update the notes come first, and the question (if it was never answered) when they are closed.
   openWhatsNew(false).then((opened) => {
-    if (opened) $('whats-new').addEventListener('close', ask, { once: true });
+    if (opened) $('whatsNew').addEventListener('close', ask, { once: true });
     else ask();
   });
 }

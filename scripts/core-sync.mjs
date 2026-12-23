@@ -4,7 +4,7 @@
 //   node scripts/core-sync.mjs v0.2.0 --check    compare the copies here with that tag; writes nothing
 //   --source <url or folder>                      where to clone from (default: the GitHub repository)
 //
-// This app takes only the update notice (the card that says a new version is out). The copies and core.lock are
+// This app takes the update notice (the card that says a new version is out) and the What's new window. The copies and core.lock are
 // committed, so building and testing the app need no access to recon-core; test/core.test.cjs recomputes the hashes
 // offline and fails if a copy was edited, removed or added to. Never edit a file under src/renderer/core/: change it in
 // recon-core, tag it there, and run this with the new tag.
@@ -13,7 +13,7 @@ import { run, sync as syncShared, verify as verifyShared } from './shared-sync.m
 
 export const CORE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['update-notice'],
+  pieces: ['update-notice', 'whats-new'],
   into: 'src/renderer/core',    // its own folder, so theme.lock and core.lock each describe only their own files
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',

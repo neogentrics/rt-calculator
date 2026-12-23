@@ -15,7 +15,7 @@ import { run, sync as syncShared, verify as verifyShared } from "./shared-sync.m
 
 export const CORE_MAIN = {
   repository: "neogentrics/recon-core",
-  pieces: ["updater", "system-check"],
+  pieces: ["updater", "system-check", "whats-new-notes"],
   into: "src/main/core",
   lock: "core-main.lock",
   script: "scripts/core-main-sync.mjs",
