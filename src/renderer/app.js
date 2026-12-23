@@ -197,6 +197,7 @@ function shown(value, near = false) {
 
 function about(f) {
   if (f.exact) return '';
+  if (unit) return 'Rounded.';      // the fraction behind a conversion says nothing a person wants
   if (!f.fraction || f.fraction.length > 60) return 'Rounded.';
   return f.repeating ? `Rounded. Exactly ${f.fraction} = ${f.repeating}, where the part in brackets repeats.` : `Rounded. Exactly ${f.fraction}.`;
 }

@@ -83,7 +83,8 @@ select, input[type="text"] {
 /* The Units screen's lists, above the keys; they wrap where there is no room for a row. */
 .units { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; box-sizing: border-box; width: 100%; max-width: 46em; margin-inline: auto; }
 .units label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.units select { min-width: 0; max-width: 16em; }
+.units select { min-width: 0; max-width: 13em; }
+.units .kind { flex-basis: 100%; justify-content: center; }
 .actions, .pads { width: 100%; }
 .pads { flex: 1; display: flex; gap: 12px; min-height: 0; max-height: 38em; }
 .pads .keys.sci { flex: 5; grid-template-columns: repeat(5, minmax(0, 1fr)); }
