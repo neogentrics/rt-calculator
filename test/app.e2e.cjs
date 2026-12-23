@@ -60,6 +60,18 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
 (async () => {
   await launch();
 
+  // The profile has settings and no record of a version seen: someone who has just updated.
+  await step('after an update the notes open once, short first and in full on a click', async () => {
+    await win.waitForSelector('#whats-new[open]');
+    assert.match(await win.textContent('#whats-new-title'), new RegExp(require('../package.json').version.split('-')[0]));
+    assert.ok(await win.locator('#whats-new-notes .wn-points li').count() >= 2);
+    assert.equal(await win.isVisible('#whats-new-notes .wn-full'), false);
+    await win.click('#whats-new-more');
+    assert.equal(await win.isVisible('#whats-new-notes .wn-full'), true);
+    await win.click('#whats-new-close');
+    assert.equal(await win.$eval('#whats-new', (d) => d.open), false);
+  });
+
   await step('the keys do a sum', async () => {
     await press('0', 'Point', '1', 'Plus', '0', 'Point', '2', 'Equals');
     assert.equal(await sum(), '0.1 + 0.2');
@@ -515,7 +527,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual(await shown(), ['home']);
     const first = await size();
     assert.ok(Number(first.split('x')[0]) > 800, `it uses a wide window: ${first}`);
-    for (const id of ['start', 'keys', 'percent', 'scientific', 'history', 'looks', 'updates', 'privacy']) {
+    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'history', 'looks', 'updates', 'privacy']) {
       await win.click(`#help-tab-${id}`);
       assert.deepEqual(await shown(), [id]);
       assert.equal(await size(), first, `the same size on ${id}`);
@@ -683,7 +695,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   await step('Preferences keeps one height, Help closes on a click outside, and Ctrl+A takes the sum', async () => {
     await menu('preferences');
     const heights = [];
-    for (const name of ['appearance', 'numbers', 'updates', 'file']) {
+    for (const name of ['appearance', 'numbers', 'constants', 'updates', 'file']) {
       await tab(name);
       heights.push(await win.$eval('#prefs', (el) => Math.round(el.getBoundingClientRect().height)));
     }
@@ -755,6 +767,96 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await width(), kept, 'the width is remembered');
     await win.setViewportSize({ width: 760, height: 720 });
     await clear();
+  });
+
+  await step('the Units screen converts, swaps, follows what is typed, and is remembered', async () => {
+    await win.setViewportSize({ width: 900, height: 720 });
+    assert.equal(await win.isVisible('#units-bar'), false);
+    await win.selectOption('#mode', 'units');
+    assert.equal(await win.isVisible('#units-bar'), true);
+    await clear();
+    await type('5=');
+    assert.equal(await answer(), '≈ 3.1068559612 mi');
+    await win.click('#unit-swap');
+    assert.equal(await answer(), '8.04672 km');
+    await win.selectOption('#unit-kind', 'temperature');
+    assert.equal(await answer(), '41 °F');
+    await win.selectOption('#unit-from', 'K');
+    assert.equal(await answer(), '-450.67 °F');
+    await clear();
+    await type('100 ft in m=');
+    assert.equal(await answer(), '30.48 m');
+    assert.equal(await win.inputValue('#unit-kind'), 'length');
+    assert.deepEqual([await win.inputValue('#unit-from'), await win.inputValue('#unit-to')], ['ft', 'm']);
+    await win.click('#copy-answer');
+    await win.waitForFunction(() => document.querySelector('#said').textContent.includes('Copied'));
+    assert.equal(await clipboard(), '30.48 m');
+    await win.selectOption('#unit-to', 'yd');
+    assert.equal(await sum(), '100', 'the typed units give way to the chosen ones');
+    assert.equal(await answer(), '≈ 33.3333333333 yd');
+    await app.close();
+    await launch();
+    assert.equal(await win.$eval('#whats-new', (d) => d.open), false, 'the notes are not shown again');
+    assert.equal(await win.inputValue('#mode'), 'units');
+    assert.equal(await win.inputValue('#unit-to'), 'yd');
+    assert.equal(await answer(), '≈ 33.3333333333 yd');
+    for (const width of [340, 600]) {
+      await win.setViewportSize({ width, height: 640 });
+      if (await win.isVisible('#history') && width < 600) await win.click('#history-toggle');
+      const out = await win.$eval('#units-bar', (el) => [...el.querySelectorAll('select, button')].filter((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).length);
+      assert.equal(out, 0, `the unit lists are cut off at ${width}`);
+    }
+    await win.setViewportSize({ width: 760, height: 720 });
+    await win.selectOption('#mode', 'basic');
+    await clear();
+    await type('2 km in m=');
+    assert.equal(await answer(), '2000 m', 'typed conversions work on every screen');
+    await clear();
+  });
+
+  await step('a named number is added, used, kept in history as itself, and removed', async () => {
+    await menu('preferences');
+    await tab('constants');
+    await win.fill('#constant-name', 'vat');
+    await win.fill('#constant-value', '20%');
+    await win.click('#constant-add');
+    assert.equal(await win.textContent('#constants-list li span'), 'vat = 20%');
+    await win.fill('#constant-name', 'm');
+    await win.fill('#constant-value', '3');
+    await win.press('#constant-value', 'Enter');
+    assert.match(await win.textContent('#prefs-said'), /unit/);
+    assert.equal(await win.locator('#constants-list li').count(), 1);
+    await win.click('#prefs-close');
+    await clear();
+    await type('200 + vat=');
+    assert.equal(await answer(), '240');
+    if (await win.isHidden('#history')) await win.click('#history-toggle');
+    assert.equal((await history())[0], '200 + 20% | = 240');
+    await app.close();
+    await launch();
+    await clear();
+    await type('100 + vat=');
+    assert.equal(await answer(), '120', 'still there after closing');
+    await menu('preferences');
+    await tab('constants');
+    await win.click('#constants-list button');
+    assert.equal(await win.locator('#constants-list li').count(), 0);
+    await win.click('#prefs-close');
+    await clear();
+    await type('100 + vat=');
+    assert.match(await answer(), /vat/);
+    await clear();
+  });
+
+  await step('the notes can be opened again from Help', async () => {
+    await win.click('#help-open');
+    await win.click('#help-whats-new');
+    await win.waitForSelector('#whats-new[open]');
+    assert.equal(await win.$eval('#help', (d) => d.open), false);
+    await win.keyboard.press('Escape');
+    await menu('whats-new');
+    await win.waitForSelector('#whats-new[open]');
+    await win.click('#whats-new-close');
   });
 
   await step('nothing gets out: a server on this computer hears nothing', async () => {

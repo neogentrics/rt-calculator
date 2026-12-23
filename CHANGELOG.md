@@ -4,6 +4,21 @@
 
 Nothing yet.
 
+### 1.3.0 (23 December 2026, unit conversion)
+
+#### In short
+
+- **Convert units.** Type 5 km in miles, or choose Units in the list at the top.
+- **Name your own numbers.** Give a tax rate or a rent a name in Preferences and use it in sums.
+- **This window.** After an update the calculator says what changed. It is also under Help.
+
+#### Every change
+
+- Added: unit conversion, typed in any calculator (**5 km in miles**, **100 °F in °C**, **(2 + 3) ft to m**) or on the new **Units** screen. Length, weight, volume, temperature, area, speed, time, data size, energy and pressure, worked with the exact official factors.
+- Added: **My numbers** in Preferences: name a number and use the name in a sum. History keeps the number itself.
+- Added: a **What's new** window, once after an update, and under Help whenever you want it.
+- Changed: the build's GitHub Actions are newer versions.
+
 ### 1.2.0 (23 December 2026, scientific mode)
 
 - Added: **Scientific** beside **Basic**, chosen from a list at the top or in the View menu ([#50](https://github.com/neogentrics/rt-calculator/issues/50)): powers, square and cube roots, ln and log, trigonometry and its inverses and hyperbolics, degrees or radians (shown on screen), factorial, π, e, |x| and ×10ˣ. Exact results stay exact; anything that has to be rounded is worked to 40 digits with decimal.js 10.6.0 (MIT) and marked ≈.

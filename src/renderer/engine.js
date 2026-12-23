@@ -23,12 +23,16 @@
 //   10% + 5%       15%    (two percents just add)
 // A percent takes the left side only when it stands alone: in 50 + 10% × 2 it is the plain number 0.1.
 //
+// A sum may end in a conversion, “(2 + 3) km in miles” (units.js): the whole sum is worked out, then turned into the
+// other unit. A person's own named numbers (`constants`) may be used by name.
+//
 // How numbers are written is a `style`: { decimal: '.' or ',', group: what goes between thousands, or '' }. Whichever
 // mark is not the decimal one may always group thousands in a typed sum (1,000, or 1.000 with a decimal comma), and a
 // space may too when the style says so. History is saved in one style, CANONICAL, and rewritten for the screen.
 (function (root) {
   const Fraction = typeof require === 'function' ? require('fraction.js') : root.Fraction;
   const Decimal = typeof require === 'function' ? require('decimal.js') : root.Decimal;
+  const Units = typeof require === 'function' ? require('./units.js') : root.Units;
   const D = Decimal.clone({ precision: 60, rounding: Decimal.ROUND_HALF_EVEN });
 
   const MAX_LENGTH = 50000;      // characters in a sum: room for any answer put back into one
@@ -98,14 +102,16 @@
     return new Fraction(n, d);
   }
 
-  function tokens(text, how) {
+  const WORD = /^\p{L}[\p{L}\p{N}_]*/u;
+
+  function tokens(text, how, own = null) {
     const { mark, number: NUMBER, ungroup } = patterns(how);
     const grouping = how.decimal === ','
       ? 'Points can only group thousands, as in 1.000. Use a comma for decimals.'
       : 'Commas can only group thousands, as in 1,000. Use a point for decimals.';
     const out = [];
     let i = 0;
-    const push = (type, length, more) => { out.push({ type, text: text.slice(i, i + length), ...more }); i += length; };
+    const push = (type, length, more) => { out.push({ type, text: text.slice(i, i + length), at: i, ...more }); i += length; };
     while (i < text.length) {
       const rest = text.slice(i);
       const space = /^\s+/.exec(rest);
@@ -116,6 +122,13 @@
         if (next === mark) fail('comma', grouping);
         if (next === how.decimal || /\d/.test(next)) fail('number', `“${/^[\d.,]+/.exec(rest)[0]}” isn’t a number I can read.`);
         push('number', found[0].length, { value: number(found[1], found[3], how.decimal, ungroup) });
+        continue;
+      }
+      const word = own && WORD.exec(rest);
+      const mine = word && own.get(word[0].toLowerCase());
+      if (mine) {
+        push('constant', word[0].length, { value: mine.v, approx: mine.approx, percent: mine.percent, own: true });
+        if (mine.percent) out.push({ type: '%', text: '%' });
         continue;
       }
       const name = FUNCTION.exec(rest);
@@ -133,8 +146,10 @@
       if (sign) { push(sign, 1); continue; }
       if (text[i] === '=' && !text.slice(i + 1).trim()) break;      // a pasted “2 + 2 =”
       if (text[i] === ',' || text[i] === '.') fail('comma', grouping);
-      const word = /^[^\s\d+\-−*×÷/()%^!]+/.exec(rest);
-      fail('unknown', `I don’t know what “${(word ? word[0] : text[i]).slice(0, 12)}” means here.`);
+      const other = /^[^\s\d+\-−*×÷/()%^!]+/.exec(rest);
+      const what = (other ? other[0] : text[i]).slice(0, 12);
+      if (Units.find(what)) fail('unit', 'A unit goes after the whole sum, one conversion at a time, as in (2 + 3) km in miles.');
+      fail('unknown', `I don’t know what “${what}” means here.`);
     }
     return out;
   }
@@ -408,7 +423,10 @@
       const token = take();
       if (!token) fail('unfinished', 'The sum isn’t finished.');
       if (token.type === 'number') return exact(token.value);
-      if (token.type === 'constant') return near(token.name === 'π' ? PI : new D(1).exp());
+      if (token.type === 'constant') {
+        if (token.value) return { v: token.value, approx: token.approx };
+        return near(token.name === 'π' ? PI : new D(1).exp());
+      }
       if (token.type === '(') return bracketed(false);
       if (token.type === 'function') {
         if (token.root && peek() !== '(') return apply(token.name, deeper(powered), angle);
@@ -431,20 +449,82 @@
     return got;
   }
 
+  /** (value + offset of the first) × its factor ÷ the second's factor − the second's offset, all in fractions. */
+  const ratio = (text) => {
+    const [a, b] = text.split('/');
+    return b ? new Fraction(a).div(new Fraction(b)) : new Fraction(a);
+  };
+  const convert = (v, from, to) => v.add(ratio(from.offset)).mul(ratio(from.factor)).div(ratio(to.factor)).sub(ratio(to.offset));
+
   /**
-   * Work out a typed sum: { ok: true, value, approx } with the fraction, or { ok: false, code, error } in words.
-   * `angle` is how the trigonometry reads an angle: 'deg' or 'rad'.
+   * Work out a typed sum: { ok: true, value, approx } with the fraction, or { ok: false, code, error } in words. A
+   * conversion also says its units, { unit, from }. `angle` is how the trigonometry reads an angle: 'deg' or 'rad'.
+   * `constants` is what readConstants gives.
    */
-  function evaluate(text, how = PLAIN, { angle = 'deg' } = {}) {
+  function evaluate(text, how = PLAIN, { angle = 'deg', constants = null } = {}) {
     try {
       if (String(text).length > MAX_LENGTH) fail('too-long', 'That sum is too long.');
-      const { v, approx } = parse(tokens(String(text), how), how, angle);
+      const units = Units.conversion(text);
+      if (units) {
+        if (units.error) fail('unit', units.error);
+        const { from, to } = units;
+        if (!units.amount) fail('unit', `Put a number in front, as in 5 ${from.sym} in ${to ? to.sym : '…'}.`);
+        if (!to) fail('unit', `To convert, add “in” and another unit after ${from.sym}, as in 5 km in miles.`);
+        const kind = (unit) => Units.CATEGORIES.find((c) => c.id === unit.cat).a;
+        if (from.cat !== to.cat) fail('unit', `${from.sym} is ${kind(from)} and ${to.sym} is ${kind(to)}, so one can’t be turned into the other.`);
+        const { v, approx } = parse(tokens(units.amount, how, constants), how, angle);
+        const got = result(checked(convert(v, from, to)), approx);
+        return { ok: true, value: got.v, approx: got.approx, unit: to, from };
+      }
+      const { v, approx } = parse(tokens(String(text), how, constants), how, angle);
       return { ok: true, value: v, approx };
     } catch (err) {
       if (err instanceof SumError) return { ok: false, code: err.code, error: err.message };
       if (/DecimalError/.test(err.message)) return { ok: false, code: 'too-big', error: 'That number is too large to work with.' };
       throw err;
     }
+  }
+
+  // ---- A person's own named numbers
+
+  const MAX_CONSTANTS = 100;
+  const RESERVED = /^(asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log|ln|pi|π|e|of|in|to|as|x\d*)$/i;
+
+  /** Why a name can't be used, or '' when it can. */
+  function nameError(name) {
+    if (!/^\p{L}[\p{L}\p{N}_]{0,29}$/u.test(name)) return 'A name starts with a letter and holds only letters, numbers and _, up to 30 of them, with no spaces.';
+    if (RESERVED.test(name)) return `“${name}” already means something in a sum. Choose another name.`;
+    if (Units.find(name)) return `“${name}” is a unit. Choose another name.`;
+    return '';
+  }
+
+  /**
+   * The saved list, [[name, value]] with each value a sum written the CANONICAL way, as the map evaluate takes. A value
+   * ending in % stays a percent, so that 200 + vat adds it. One that can't be worked out is left out.
+   */
+  function readConstants(list = []) {
+    const map = new Map();
+    for (const [name, text] of list.slice(0, MAX_CONSTANTS)) {
+      const percent = /%\s*$/.test(text);
+      const got = evaluate(percent ? text.replace(/%\s*$/, '') : text, CANONICAL);
+      if (got.ok && !got.unit && !nameError(name)) map.set(name.toLowerCase(), { v: got.value, approx: got.approx, percent });
+    }
+    return map;
+  }
+
+  /** The sum with each named number written out, so that history stays true when a name's value changes. */
+  function expand(text, how, constants) {
+    const units = Units.conversion(text);
+    const sum = units && units.to ? units.amount : text;
+    let out = sum;
+    let used;
+    try { used = tokens(sum, how, constants).filter((t) => t.own); } catch { return text; }
+    for (const t of used.reverse()) {
+      const before = out.slice(0, t.at);
+      const times = /[\p{L}\p{N})!%.,]$/u.test(before) ? ' × ' : '';
+      out = `${before}${times}${literal(t.value, how, t.approx)}${t.percent ? '%' : ''}${out.slice(t.at + t.text.length)}`;
+    }
+    return units && units.to ? `${out} ${units.from.sym} in ${units.to.sym}` : out;
   }
 
   /** How many places after the point a fraction with this denominator needs, or null when it never ends. */
@@ -556,7 +636,7 @@
       if (bracketed && !name) return body.slice(0, start) + bracketed[1] + (percent ? '%' : '');
       if (name) start -= name[0].length;
     } else {
-      const found = new RegExp(`(?:${last})(?:[eE][+\\-−]?\\d+)?$|π$|e$`).exec(body);
+      const found = new RegExp(`(?:${last})(?:[eE][+\\-−]?\\d+)?$|π$|(?<![a-z])e$`).exec(body);
       if (!found) return text;
       start = found.index;
     }
@@ -597,7 +677,7 @@
   /** Does the sum use an angle, so that degrees or radians changes what it means? */
   const usesAngle = (text) => /(sin|cos|tan)(?![a-z])/i.test(text.replace(/(sin|cos|tan)h/gi, '').replace(/a(sinh|cosh|tanh)/gi, ''));
 
-  const api = { evaluate, format, literal, toggleSign, restyle, style, usesAngle, CANONICAL };
+  const api = { evaluate, format, literal, toggleSign, restyle, style, usesAngle, nameError, readConstants, expand, MAX_CONSTANTS, CANONICAL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Calc = api;
 }(this));

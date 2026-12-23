@@ -29,12 +29,14 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.2.0 (23 December 2026):** scientific mode, chosen from a list in the header; keys coloured by what they do; a Help Center; History that can be resized; the sum and memory kept on closing; recon-theme v0.7.2; a Fedora `.rpm` and an AppImage that needs no libfuse2. Unit conversions come later; see `docs/releases/v1.2.0.md`.
 
+**Release 1.3.0 (23 December 2026):** unit conversion, typed or on a Units screen; a person's own named numbers; a What's new window after an update. That completes the *Scientific, and units* row; see `docs/releases/v1.3.0.md`. Money is next.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
 | [First alpha](#first-alpha--010-alpha1) | A plain calculator you can trust | Released for testing |
 | [v1.0](#v10--the-plain-calculator-finished) | The plain calculator, finished on all three systems | Planned |
-| [v1.1](#v11--scientific-and-units) | Scientific, and units | Planned |
+| [v1.1](#v11--scientific-and-units) | Scientific, and units | Released as 1.2.0 and 1.3.0 |
 | [v1.2](#v12--money) | Money: loans, savings, percentages | Planned |
 | [v1.3](#v13--graphs) | Graphs | Planned |
 | [v1.4](#v14--steps-one) | Show the work, part one: sums, fractions, equations | Planned, 🛡️ |

@@ -2,7 +2,7 @@
 // Settings as a file a person can move to another computer. It holds the choices only: no history, no memory, and
 // nothing about this computer's screens. What each value may be is checked by the page, as it is for the saved file.
 
-const KEYS = ['theme', 'look', 'crystal', 'font', 'digits', 'decimal', 'thousands', 'keepHistory', 'historyOpen', 'largeText', 'mode', 'angle'];
+const KEYS = ['theme', 'look', 'crystal', 'font', 'digits', 'decimal', 'thousands', 'keepHistory', 'historyOpen', 'largeText', 'mode', 'angle', 'unitFrom', 'unitTo', 'constants'];
 const MAX_BYTES = 100000;
 // Files exported before 1.1.0 say 'Recon Calculator' (the app's old name); they still import.
 const NAMES = ['RT Calculator', 'Recon Calculator'];
