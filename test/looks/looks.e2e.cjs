@@ -41,7 +41,10 @@ const SCREENS = {
   prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
   prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
   prefsConstants: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-constants h3', 'section note': '#prefs-pane-constants .hint', 'named numbers': '#constants-list span', 'remove': '#constants-list button', 'name and number': '#prefs-pane-constants label', 'name and number boxes': '#prefs-pane-constants input', 'add': '#constant-add' },
-  whatsNew: { 'notes heading': '#whats-new h2', 'version': '#whats-new h3', 'points': '.wn-points strong, .wn-points span', 'every change': '.wn-full li', 'notes buttons': '#whats-new button' },
+  whatsNew: { 'notes heading': '#whatsNewTitle, #whatsNewIn', 'version': '#whatsNew h3', 'points': '.wn-points strong, .wn-points span', 'every change': '.wn-full li', 'notes buttons': '#whatsNew button' },
+  money: { 'money labels': '.money-form label', 'money boxes': '#money-fields input, #money-fields select, #money-tool, #money-rounding', 'money results': '.money-line dt, .money-line dd', 'money said': '#money-said', 'money notes': '#money-notes p', 'money toolbar': '.toolbar button' },
+  moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
+  moneyError: { 'money error': '#money-wait' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
   helpEnd: { 'help notes': '#help .hint', 'help links': '#help .help-link', 'help close': '#help-close' },
@@ -52,7 +55,20 @@ function fill(screen) {
   const $ = (id) => document.getElementById(id);
   const error = screen === 'error';
   const sci = screen === 'scientific';
-  document.documentElement.dataset.mode = sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
+  const money = screen.startsWith('money');
+  if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
+  if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
+  document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
+  if (money) {
+    for (const [id, value] of [['money-amount', screen === 'moneyError' ? 'x' : '200000'], ['money-rate', '6'], ['money-length', '2']]) {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event('input'));
+    }
+    $('money-said').textContent = 'Copied the figure.';
+    $('money').scrollTop = screen === 'moneyTable' ? $('money').scrollHeight : 0;
+    document.activeElement?.blur();
+    return;
+  }
   $('units-bar').hidden = screen !== 'units';
   const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text || '', className: className || '' });
   if (screen === 'prefsConstants') {
@@ -66,11 +82,13 @@ function fill(screen) {
     const point = el('li');
     point.append(el('strong', 'Convert units.'), el('span', 'Type 5 km in miles.'));
     points.append(point);
-    const full = el('ul', '', 'wn-full wn-always');
-    full.append(el('li', 'Added: unit conversion.'));
+    const full = el('div', '', 'wn-full wn-always');
+    const changes = el('ul');
+    changes.append(el('li', 'Added: unit conversion.'));
+    full.append(changes);
     const section = el('section', '', 'wn-version');
     section.append(el('h3', 'Version 1.3.0'), points, full);
-    $('whats-new-notes').replaceChildren(section);
+    $('whatsNewNotes').replaceChildren(section);
   }
   $('sci-keys').hidden = !sci;
   $('angle').textContent = sci ? 'DEG' : '';
@@ -246,7 +264,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     const bad = [];
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
-      const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs', prefsConstants: 'prefs', whatsNew: 'whats-new' }[screen];
+      const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs', prefsConstants: 'prefs', whatsNew: 'whatsNew' }[screen];
       const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file', prefsConstants: 'constants' }[screen];
       if (dialog) {
         await win.evaluate(([id, end, one]) => {

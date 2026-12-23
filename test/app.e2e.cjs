@@ -62,14 +62,14 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
 
   // The profile has settings and no record of a version seen: someone who has just updated.
   await step('after an update the notes open once, short first and in full on a click', async () => {
-    await win.waitForSelector('#whats-new[open]');
-    assert.match(await win.textContent('#whats-new-title'), new RegExp(require('../package.json').version.split('-')[0]));
-    assert.ok(await win.locator('#whats-new-notes .wn-points li').count() >= 2);
-    assert.equal(await win.isVisible('#whats-new-notes .wn-full'), false);
-    await win.click('#whats-new-more');
-    assert.equal(await win.isVisible('#whats-new-notes .wn-full'), true);
-    await win.click('#whats-new-close');
-    assert.equal(await win.$eval('#whats-new', (d) => d.open), false);
+    await win.waitForSelector('#whatsNew[open]');
+    assert.match(await win.textContent('#whatsNewTitle'), new RegExp(require('../package.json').version.split('-')[0]));
+    assert.ok(await win.locator('#whatsNewNotes .wn-points li').count() >= 2);
+    assert.equal(await win.isVisible('#whatsNewNotes .wn-full'), false);
+    await win.click('#whatsNewMore');
+    assert.equal(await win.isVisible('#whatsNewNotes .wn-full'), true);
+    await win.click('#whatsNewClose');
+    assert.equal(await win.$eval('#whatsNew', (d) => d.open), false);
   });
 
   await step('the keys do a sum', async () => {
@@ -527,7 +527,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual(await shown(), ['home']);
     const first = await size();
     assert.ok(Number(first.split('x')[0]) > 800, `it uses a wide window: ${first}`);
-    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'history', 'looks', 'updates', 'privacy']) {
+    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'money', 'history', 'looks', 'updates', 'privacy']) {
       await win.click(`#help-tab-${id}`);
       assert.deepEqual(await shown(), [id]);
       assert.equal(await size(), first, `the same size on ${id}`);
@@ -796,7 +796,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await answer(), '≈ 33.3333333333 yd');
     await app.close();
     await launch();
-    assert.equal(await win.$eval('#whats-new', (d) => d.open), false, 'the notes are not shown again');
+    assert.equal(await win.$eval('#whatsNew', (d) => d.open), false, 'the notes are not shown again');
     assert.equal(await win.inputValue('#mode'), 'units');
     assert.equal(await win.inputValue('#unit-to'), 'yd');
     assert.equal(await answer(), '≈ 33.3333333333 yd');
@@ -851,12 +851,73 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   await step('the notes can be opened again from Help', async () => {
     await win.click('#help-open');
     await win.click('#help-whats-new');
-    await win.waitForSelector('#whats-new[open]');
+    await win.waitForSelector('#whatsNew[open]');
     assert.equal(await win.$eval('#help', (d) => d.open), false);
     await win.keyboard.press('Escape');
     await menu('whats-new');
-    await win.waitForSelector('#whats-new[open]');
-    await win.click('#whats-new-close');
+    await win.waitForSelector('#whatsNew[open]');
+    await win.click('#whatsNewClose');
+  });
+
+  await step('the money screen: a loan as it is typed, its months, copy and CSV', async () => {
+    await win.selectOption('#mode', 'money');
+    assert.equal(await win.isVisible('#money'), true);
+    for (const gone of ['#sum', '#history', '#history-toggle']) assert.equal(await win.isVisible(gone), false, `${gone} is put away`);
+    assert.match(await win.textContent('#money-wait'), /Fill in: Amount borrowed/);
+    await win.fill('#money-amount', '200000');
+    await win.fill('#money-rate', '6');
+    await win.fill('#money-length', '30');
+    assert.match(await win.textContent('#money-lines'), /Monthly payment1199\.10/);
+    assert.equal(await win.locator('#money-table tbody tr').count(), 360);
+    await win.click('#copy-answer');
+    assert.equal(await clipboard(), '1199.10');
+    assert.equal((await win.textContent('#copy-sum')).trim(), 'Copy all');
+    await win.click('#copy-sum');
+    assert.match(await clipboard(), /^Loan or mortgage\nAmount borrowed: 200000[^]*Total interest: 231677\.04/);
+    await win.click('#money-table-copy');
+    assert.match(await clipboard(), /^Month\tPayment\tInterest\tPrincipal\tBalance\r?\n1\t1199\.10\t1000\.00/);
+    assert.match(await win.textContent('#money-said'), /Copied the schedule/);
+    const csv = path.join(profile, 'loan.csv');
+    await app.evaluate(({ dialog }, to) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: to }); }, csv);
+    await win.click('#money-table-save');
+    await win.waitForFunction(() => /saved/.test(document.getElementById('money-said').textContent));
+    assert.equal(fs.readFileSync(csv, 'utf8').split('\r\n').length, 362);
+    // Keys that belong to the sum leave the boxes alone.
+    await win.focus('#money-amount');
+    await win.keyboard.press('Escape');
+    assert.equal(await win.inputValue('#money-amount'), '200000');
+    await win.fill('#money-amount', 'x');
+    assert.match(await win.textContent('#money-wait'), /Amount borrowed: /);
+    assert.equal(await win.getAttribute('#money-amount', 'aria-invalid'), 'true');
+    await win.fill('#money-amount', '200000');
+  });
+
+  await step('the money screen keeps what was typed and the rounding rule after closing, and follows the number marks', async () => {
+    await win.selectOption('#money-tool', 'discount');
+    await win.fill('#money-price', '0.25');
+    await win.fill('#money-percent', '50');
+    assert.match(await win.textContent('#money-lines'), /You save0\.13/);
+    await win.selectOption('#money-rounding', 'half-even');
+    assert.match(await win.textContent('#money-lines'), /You save0\.12/);
+    await app.close();
+    await launch();
+    assert.equal(await win.inputValue('#mode'), 'money');
+    assert.equal(await win.inputValue('#money-tool'), 'discount');
+    assert.equal(await win.inputValue('#money-price'), '0.25');
+    assert.equal(await win.inputValue('#money-rounding'), 'half-even');
+    await prefs(() => win.selectOption('#decimal', 'comma'), 'numbers');
+    assert.equal(await win.inputValue('#money-price'), '0,25');
+    assert.match(await win.textContent('#money-lines'), /You save0,12/);
+    await prefs(() => win.selectOption('#decimal', 'point'), 'numbers');
+    await win.selectOption('#money-tool', 'loan');
+    assert.equal(await win.inputValue('#money-amount'), '200000');
+    await win.setViewportSize({ width: 340, height: 560 });
+    const wide = await win.$eval('#money', (el) => el.scrollWidth - el.clientWidth);
+    assert.ok(wide <= 1, `the money screen is ${wide}px wider than a narrow window`);
+    await win.setViewportSize({ width: 760, height: 720 });
+    await win.selectOption('#mode', 'basic');
+    assert.equal(await win.isVisible('#money'), false);
+    assert.equal(await win.isVisible('#sum'), true);
   });
 
   await step('nothing gets out: a server on this computer hears nothing', async () => {
