@@ -37,7 +37,7 @@ test('the release page is built here from the version, and only for a version th
 });
 
 /** An updater made the way the app makes it, with a made-up Electron and electron-updater that count what they are asked. */
-function made({ allowed }) {
+function made({ allowed, build = '19045' }) {
   const log = [];
   const autoUpdater = {
     on() {}, autoDownload: false, autoInstallOnAppQuit: true,
@@ -47,7 +47,8 @@ function made({ allowed }) {
   const statuses = [];
   const updater = createUpdater({ onStatus: (s) => statuses.push(s), allowed, app: electron.app, env: {} });
   // The same object the app builds, given the made-up pieces (the options are the real ones).
-  Object.assign(updater, { electron, system: { platform: 'win32', env: {} } });
+  // What Windows says is made up too, so these pass on any machine (the Windows runner is a server, which is turned away).
+  Object.assign(updater, { electron, system: { platform: 'win32', env: { RECON_TEST_WINDOWS_BUILD: build, RECON_TEST_WINDOWS_TYPE: 'Client' } } });
   updater.options = { ...updater.options, loadAutoUpdater: () => autoUpdater, firstCheckMs: 1e9, checkEveryMs: 1e9 };
   return { updater, log, autoUpdater, statuses };
 }
@@ -72,6 +73,15 @@ test('with yes, a scheduled check goes ahead; a person asking goes ahead even wh
   no.updater.start();
   assert.equal((await no.updater.check({ silent: false })).state, 'downloading', 'Check for Updates asks');
   assert.deepEqual(no.log, ['checkForUpdates']);
+});
+
+test('on a Windows the app does not support, no update is asked for, and the person is told why', async () => {
+  const { updater, log } = made({ allowed: () => true, build: '19044' });
+  updater.start();
+  const got = await updater.check({ silent: false });
+  assert.equal(got.state, 'unsupported');
+  assert.match(got.message, /^RT Calculator needs Windows 10 version 22H2 .*build 19044\.$/);
+  assert.deepEqual(log, [], 'nothing was asked');
 });
 
 test('the shared updater is told this app’s releases, its own name for the request, and its own switch to turn updates off', () => {
