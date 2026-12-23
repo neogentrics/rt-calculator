@@ -116,7 +116,7 @@ test('named numbers: used by name, kept as percents, written out for history', (
   is('VAT of 100', '20');
   is('third × 3', '1');
   is('rent km in mi', '745.6454306848 mi');
-  for (const [sum, written] of [['2rent + vat', '2 × 1200 + 20%'], ['third × 3', '(1÷3) × 3'], ['rent km in mi', '1200 km in mi'], ['2 + 2', '2 + 2']]) {
+  for (const [sum, written] of [['2rent + vat', '2 × 1200 + 20%'], ['third × 3', '(1÷3) × 3'], ['rent km in mi', '1200 km in mi'], ['1,500*2', '1,500*2'], ['1,000 + vat', '1,000 + 20%']]) {
     assert.equal(Calc.expand(sum, Calc.style(), constants), written, sum);
     assert.equal(answer(written), answer(sum, { constants }), written);
   }

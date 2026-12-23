@@ -127,7 +127,7 @@
       const word = own && WORD.exec(rest);
       const mine = word && own.get(word[0].toLowerCase());
       if (mine) {
-        push('constant', word[0].length, { value: mine.v, approx: mine.approx, percent: mine.percent });
+        push('constant', word[0].length, { value: mine.v, approx: mine.approx, percent: mine.percent, own: true });
         if (mine.percent) out.push({ type: '%', text: '%' });
         continue;
       }
@@ -518,7 +518,7 @@
     const sum = units && units.to ? units.amount : text;
     let out = sum;
     let used;
-    try { used = tokens(sum, how, constants).filter((t) => t.value); } catch { return text; }
+    try { used = tokens(sum, how, constants).filter((t) => t.own); } catch { return text; }
     for (const t of used.reverse()) {
       const before = out.slice(0, t.at);
       const times = /[\p{L}\p{N})!%.,]$/u.test(before) ? ' × ' : '';
