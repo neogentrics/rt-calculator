@@ -24,7 +24,18 @@
 </head>
 <body>
 <header class="toolbar">
-  <h1 translate="no">RT Calculator</h1>
+  <h1 class="sr-only" translate="no">RT Calculator</h1>      <!-- the title bar already shows the name -->
+  <div class="seg mode" role="group" aria-label="Calculator mode">
+    <button type="button" data-mode="basic" aria-pressed="true">Basic</button>
+    <button type="button" data-mode="scientific" aria-pressed="false">Scientific</button>
+  </div>
+  <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
+  <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
+  <button type="button" class="tb-btn" id="copy-menu" popovertarget="copy-pop">Copy</button>
+  <div id="copy-pop" popover class="page">
+    <button type="button" class="tb-btn" id="pop-answer">Answer</button>
+    <button type="button" class="tb-btn" id="pop-sum">Sum and answer</button>
+  </div>
   <button type="button" class="tb-btn" id="history-toggle" aria-controls="history" aria-expanded="true">History</button>
   <button type="button" class="tb-btn" id="help-open" aria-haspopup="dialog">Help</button>
 </header>
@@ -37,44 +48,72 @@
       <output id="answer" for="sum" aria-live="off"></output>
       <p id="spoken" class="sr-only" role="status"></p>
       <p id="detail" class="detail"></p>
-      <p class="status"><span id="memory"></span><span id="said" role="status"></span></p>
+      <p class="status"><span id="angle"></span><span id="memory"></span><span id="said" role="status"></span></p>
     </section>
     <div class="sidebar keypad">
       <div class="actions">
-        <button type="button" class="tb-btn" id="copy-answer">Copy answer</button>
-        <button type="button" class="tb-btn" id="copy-sum">Copy sum</button>
+        <button type="button" class="tb-btn" id="functions-toggle" aria-controls="sci-keys" aria-expanded="false">Functions</button>
       </div>
-      <div class="keys" role="group" aria-label="Keypad">
-      <button type="button" class="tb-btn key small" data-act="mc" aria-keyshortcuts="Control+L" aria-label="Memory clear" title="Memory clear (Ctrl+L)">MC</button>
-      <button type="button" class="tb-btn key small" data-act="mr" aria-keyshortcuts="Control+R" aria-label="Memory recall" title="Memory recall (Ctrl+R)">MR</button>
-      <button type="button" class="tb-btn key small" data-act="m-add" aria-keyshortcuts="Control+P" aria-label="Memory add" title="Memory add (Ctrl+P)">M+</button>
-      <button type="button" class="tb-btn key small" data-act="m-sub" aria-keyshortcuts="Control+Q" aria-label="Memory subtract" title="Memory subtract (Ctrl+Q)">M−</button>
-      <button type="button" class="tb-btn key" data-act="clear" aria-keyshortcuts="Escape" aria-label="Clear" title="Clear (Esc)">C</button>
-      <button type="button" class="tb-btn key" data-act="back" aria-label="Backspace" title="Backspace (Backspace)">⌫</button>
-      <button type="button" class="tb-btn key" data-insert="(" aria-label="Open bracket">(</button>
-      <button type="button" class="tb-btn key" data-insert=")" aria-label="Close bracket">)</button>
-      <button type="button" class="tb-btn key" data-insert="7">7</button>
-      <button type="button" class="tb-btn key" data-insert="8">8</button>
-      <button type="button" class="tb-btn key" data-insert="9">9</button>
-      <button type="button" class="tb-btn key" data-insert=" ÷ " aria-label="Divide">÷</button>
-      <button type="button" class="tb-btn key" data-insert="4">4</button>
-      <button type="button" class="tb-btn key" data-insert="5">5</button>
-      <button type="button" class="tb-btn key" data-insert="6">6</button>
-      <button type="button" class="tb-btn key" data-insert=" × " aria-label="Times">×</button>
-      <button type="button" class="tb-btn key" data-insert="1">1</button>
-      <button type="button" class="tb-btn key" data-insert="2">2</button>
-      <button type="button" class="tb-btn key" data-insert="3">3</button>
-      <button type="button" class="tb-btn key" data-insert=" − " aria-label="Minus">−</button>
-      <button type="button" class="tb-btn key" data-act="sign" aria-keyshortcuts="F9" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
-      <button type="button" class="tb-btn key" data-insert="0">0</button>
-      <button type="button" class="tb-btn key" id="key-decimal" data-insert="." aria-label="Point">.</button>
-      <button type="button" class="tb-btn key" data-insert=" + " aria-label="Plus">+</button>
-      <button type="button" class="tb-btn key" data-insert="%" aria-label="Percent">%</button>
-      <button type="button" class="tb-btn key" data-insert=" of " aria-label="Of, as in 10% of 50">of</button>
+      <div class="pads" id="pads">
+      <div class="keys sci" id="sci-keys" role="group" aria-label="Scientific keys" hidden>
+        <button type="button" class="tb-btn key k-fn" data-insert="^2" aria-label="Squared">x²</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="^" aria-label="To the power of">x<sup>y</sup></button>
+        <button type="button" class="tb-btn key k-fn" data-insert="√(" aria-label="Square root">√</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="∛(" aria-label="Cube root">∛</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="^(−1)" aria-label="One over">1/x</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="ln(" aria-label="Natural logarithm">ln</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="log(" aria-label="Logarithm, base 10">log</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="e^(" aria-label="e to the power of">e<sup>x</sup></button>
+        <button type="button" class="tb-btn key k-fn" data-insert="10^(" aria-label="Ten to the power of">10<sup>x</sup></button>
+        <button type="button" class="tb-btn key k-fn" data-insert="!" aria-label="Factorial">n!</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="sin(" aria-label="Sine">sin</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="cos(" aria-label="Cosine">cos</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="tan(" aria-label="Tangent">tan</button>
+        <button type="button" class="tb-btn key k-num" data-insert="π" aria-label="Pi">π</button>
+        <button type="button" class="tb-btn key k-num" data-insert="e" aria-label="The number e">e</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="asin(" aria-label="Inverse sine">sin⁻¹</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="acos(" aria-label="Inverse cosine">cos⁻¹</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="atan(" aria-label="Inverse tangent">tan⁻¹</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="abs(" aria-label="Absolute value">|x|</button>
+        <button type="button" class="tb-btn key k-fn" data-insert=" × 10^" aria-label="Times ten to the power of">×10<sup>x</sup></button>
+        <button type="button" class="tb-btn key k-fn" data-insert="sinh(" aria-label="Hyperbolic sine">sinh</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="cosh(" aria-label="Hyperbolic cosine">cosh</button>
+        <button type="button" class="tb-btn key k-fn" data-insert="tanh(" aria-label="Hyperbolic tangent">tanh</button>
+        <button type="button" class="tb-btn key k-mem wide" id="key-angle" data-act="angle">DEG</button>
+      </div>
+      <div class="keys basic" role="group" aria-label="Keypad">
+      <button type="button" class="tb-btn key small k-mem" data-act="mc" aria-keyshortcuts="Control+L" aria-label="Memory clear" title="Memory clear (Ctrl+L)">MC</button>
+      <button type="button" class="tb-btn key small k-mem" data-act="mr" aria-keyshortcuts="Control+R" aria-label="Memory recall" title="Memory recall (Ctrl+R)">MR</button>
+      <button type="button" class="tb-btn key small k-mem" data-act="m-add" aria-keyshortcuts="Control+P" aria-label="Memory add" title="Memory add (Ctrl+P)">M+</button>
+      <button type="button" class="tb-btn key small k-mem" data-act="m-sub" aria-keyshortcuts="Control+Q" aria-label="Memory subtract" title="Memory subtract (Ctrl+Q)">M−</button>
+      <button type="button" class="tb-btn key k-clear" data-act="clear" aria-keyshortcuts="Escape" aria-label="Clear" title="Clear (Esc)">C</button>
+      <button type="button" class="tb-btn key k-clear" data-act="back" aria-label="Backspace" title="Backspace (Backspace)">⌫</button>
+      <button type="button" class="tb-btn key k-op" data-insert="(" aria-label="Open bracket">(</button>
+      <button type="button" class="tb-btn key k-op" data-insert=")" aria-label="Close bracket">)</button>
+      <button type="button" class="tb-btn key k-num" data-insert="7">7</button>
+      <button type="button" class="tb-btn key k-num" data-insert="8">8</button>
+      <button type="button" class="tb-btn key k-num" data-insert="9">9</button>
+      <button type="button" class="tb-btn key k-op" data-insert=" ÷ " aria-label="Divide">÷</button>
+      <button type="button" class="tb-btn key k-num" data-insert="4">4</button>
+      <button type="button" class="tb-btn key k-num" data-insert="5">5</button>
+      <button type="button" class="tb-btn key k-num" data-insert="6">6</button>
+      <button type="button" class="tb-btn key k-op" data-insert=" × " aria-label="Times">×</button>
+      <button type="button" class="tb-btn key k-num" data-insert="1">1</button>
+      <button type="button" class="tb-btn key k-num" data-insert="2">2</button>
+      <button type="button" class="tb-btn key k-num" data-insert="3">3</button>
+      <button type="button" class="tb-btn key k-op" data-insert=" − " aria-label="Minus">−</button>
+      <button type="button" class="tb-btn key k-num" data-act="sign" aria-keyshortcuts="F9" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
+      <button type="button" class="tb-btn key k-num" data-insert="0">0</button>
+      <button type="button" class="tb-btn key k-num" id="key-decimal" data-insert="." aria-label="Point">.</button>
+      <button type="button" class="tb-btn key k-op" data-insert=" + " aria-label="Plus">+</button>
+      <button type="button" class="tb-btn key k-op" data-insert="%" aria-label="Percent">%</button>
+      <button type="button" class="tb-btn key k-op" data-insert=" of " aria-label="Of, as in 10% of 50">of</button>
       <button type="button" class="tb-btn key tb-primary wide" data-act="equals" aria-keyshortcuts="Enter" aria-label="Equals" title="Equals (Enter)">=</button>
+      </div>
       </div>
     </div>
   </main>
+  <div id="history-grip" role="separator" aria-orientation="vertical" aria-label="History width" aria-controls="history" tabindex="0" title="Drag, or use the arrow keys"></div>
   <aside class="sidebar history" id="history" aria-labelledby="history-title">
     <h2 id="history-title">History</h2>
     <label class="keep"><input type="checkbox" id="history-keep" checked> Keep history</label>
@@ -122,7 +161,7 @@
         <div class="fields">
           <label for="update-check">Check for updates</label> <input type="checkbox" id="update-check" aria-describedby="update-hint">
         </div>
-        <p class="hint" id="update-hint">When this is on, each time the app starts it asks GitHub for the list of released versions. That request carries nothing about you, your sums or your settings. If a newer version is out, the installed Windows app and the Linux AppImage download it in the background and offer Restart to update; if you don’t restart, it installs the next time you quit. A portable file, a .deb or a Mac app is only told, and you choose whether to open the download page.</p>
+        <p class="hint" id="update-hint">When this is on, each time the app starts it asks GitHub for the list of released versions. That request carries nothing about you, your sums or your settings. If a newer version is out, the installed Windows app and the Linux AppImage download it in the background and offer Restart to update; if you don’t restart, it installs the next time you quit. A portable file, a .deb, an .rpm or a Mac app is only told, and you choose whether to open the download page.</p>
         <div class="actions">
           <button type="button" class="tb-btn" id="update-now">Check now</button>
         </div>
@@ -146,7 +185,7 @@
   <h2 id="update-ask-title" tabindex="-1" autofocus>Check for new versions?</h2>
   <div id="update-ask-text">
     <p>RT Calculator can look for a newer version each time it starts. To do that it asks GitHub for the list of released versions, and that is the only thing it sends. The request has nothing about you, your sums or your settings in it, though GitHub, like any website, can see the address your computer connects from.</p>
-    <p>If a newer version is out, the installed Windows app and the Linux AppImage download it from GitHub in the background and ask you to restart to update; if you don’t, it installs the next time you quit. Other copies (the portable file, the .deb, the Mac app) are only told, and you choose whether to open the download page. Until you answer, nothing is sent. You can change this at any time in Preferences.</p>
+    <p>If a newer version is out, the installed Windows app and the Linux AppImage download it from GitHub in the background and ask you to restart to update; if you don’t, it installs the next time you quit. Other copies (the portable file, the .deb, the .rpm, the Mac app) are only told, and you choose whether to open the download page. Until you answer, nothing is sent. You can change this at any time in Preferences.</p>
   </div>
   <div class="actions">
     <button type="button" class="tb-btn tb-primary" id="update-yes">Check for new versions</button>
@@ -154,36 +193,70 @@
     <button type="button" class="tb-btn" id="update-later">Ask me next time</button>
   </div>
 </dialog>
-<dialog class="shortcuts" id="help" aria-labelledby="help-title">
-  <h2 id="help-title" tabindex="-1" autofocus>Help</h2>
-  <p class="hint" id="help-update" hidden><span id="help-update-text"></span> <button type="button" class="tb-btn" id="help-update-open">Open the download page</button><button type="button" class="tb-btn" id="help-update-restart" hidden>Restart to update</button></p>
-  <h3>Keys</h3>
-  <dl>
-    <dt>Enter or =</dt><dd>Work out the sum</dd>
-    <dt>Esc</dt><dd>Clear</dd>
-    <dt>F9</dt><dd>Plus or minus</dd>
-    <dt>Ctrl+C</dt><dd>Copy the answer, when no text is selected</dd>
-    <dt>Ctrl+Shift+C</dt><dd>Copy the sum and its answer</dd>
-    <dt>Ctrl+P, Ctrl+Q</dt><dd>Add to memory, subtract from memory</dd>
-    <dt>Ctrl+R, Ctrl+L</dt><dd>Recall memory, clear memory</dd>
-    <dt>Ctrl+,</dt><dd>Preferences</dd>
-    <dt>F1</dt><dd>This help</dd>
-    <dt>Tab</dt><dd>Move to the keys and the history</dd>
-  </dl>
-  <h3>Percent</h3>
-  <dl>
-    <dt data-sum="12.5% of 80">12.5% of 80</dt><dd>10</dd>
-    <dt>200 + 10%</dt><dd>220: a tenth of 200 is added</dd>
-    <dt>200 − 10%</dt><dd>180</dd>
-    <dt>200 × 10%</dt><dd>20</dd>
-  </dl>
-  <h3>Private</h3>
-  <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes (Preferences, or Check for Updates in the Help menu): it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub. Your history and settings stay in a folder on this computer. Memory is forgotten when you close it.</p>
-  <p class="hint">Preferences can export your settings to a file and import them on another computer. History and memory are not in that file.</p>
-  <p class="hint" id="version"></p>
-  <button type="button" class="tb-btn" id="help-close">Close</button>
+<dialog class="shortcuts help" id="help" aria-labelledby="help-title">
+  <div class="help-head">
+    <h2 id="help-title" tabindex="-1" autofocus>Help</h2>
+    <p class="hint" id="help-update" hidden><span id="help-update-text"></span> <button type="button" class="tb-btn" id="help-update-open">Open the download page</button><button type="button" class="tb-btn" id="help-update-restart" hidden>Restart to update</button></p>
+  </div>
+  <div class="help-body" id="help-body">
+    <div class="help-cols">
+      <section>
+        <h3>Keys</h3>
+        <dl>
+          <dt>Enter or =</dt><dd>Work out the sum</dd>
+          <dt>Esc</dt><dd>Clear</dd>
+          <dt>F9</dt><dd>Plus or minus</dd>
+          <dt>Ctrl+C</dt><dd>Copy the answer, when no text is selected</dd>
+          <dt>Ctrl+Shift+C</dt><dd>Copy the sum and its answer</dd>
+          <dt>Ctrl+A</dt><dd>Select the sum</dd>
+          <dt>Ctrl+P, Ctrl+Q</dt><dd>Add to memory, subtract from memory</dd>
+          <dt>Ctrl+R, Ctrl+L</dt><dd>Recall memory, clear memory</dd>
+          <dt>Ctrl+,</dt><dd>Preferences</dd>
+          <dt>F1</dt><dd>This help</dd>
+          <dt>F11</dt><dd>Full screen</dd>
+          <dt>Tab</dt><dd>Move to the keys and the history</dd>
+          <dt>← →</dt><dd>On the line beside History: make it wider or narrower (or drag it)</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>Percent</h3>
+        <dl>
+          <dt data-sum="12.5% of 80">12.5% of 80</dt><dd>10</dd>
+          <dt>200 + 10%</dt><dd>220: a tenth of 200 is added</dd>
+          <dt>200 − 10%</dt><dd>180</dd>
+          <dt>200 × 10%</dt><dd>20</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>Scientific</h3>
+        <p class="hint">Choose Scientific at the top. In a narrow window, Functions shows the extra keys. You can also type them: the keys and typing mean the same.</p>
+        <dl>
+          <dt>2^10</dt><dd>A power</dd>
+          <dt>√2, ∛27</dt><dd>Square and cube roots (or sqrt, cbrt)</dd>
+          <dt>ln, log</dt><dd>Natural logarithm, and base 10</dd>
+          <dt>sin, cos, tan</dt><dd>In degrees or radians: the DEG or RAD key</dd>
+          <dt>asin, acos, atan</dt><dd>The inverse functions</dd>
+          <dt>sinh, asinh, …</dt><dd>Hyperbolic functions and their inverses</dd>
+          <dt>5!</dt><dd>Factorial</dd>
+          <dt>π or pi, e</dt><dd>The constants</dd>
+          <dt>abs(−3)</dt><dd>3</dd>
+        </dl>
+        <p class="hint">An answer that can’t be written exactly is marked ≈.</p>
+      </section>
+      <section>
+        <h3>Private</h3>
+        <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes (Preferences, or Check for Updates in the Help menu): it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub. Your history and settings stay in a folder on this computer, and so do the sum you are typing and the memory, so closing loses nothing.</p>
+        <p class="hint">Preferences can export your settings to a file and import them on another computer. History and memory are not in that file.</p>
+      </section>
+    </div>
+  </div>
+  <div class="help-foot">
+    <p class="hint" id="version"></p>
+    <button type="button" class="tb-btn" id="help-close">Close</button>
+  </div>
 </dialog>
 <script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>
+<script src="../../node_modules/decimal.js/decimal.js"></script>
 <script src="engine.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>

@@ -3,8 +3,9 @@
 // all, so what is announced is written out in words. The page loads this as a script; the tests load it with require.
 (function (root) {
   const WORDS = [
-    [/\+/g, 'plus'], [/[-−–]/g, 'minus'], [/[*×·xX]/g, 'times'], [/[/÷]/g, 'divided by'], [/%/g, 'percent'],
+    [/\+/g, 'plus'], [/[-−–]/g, 'minus'], [/[*×·]|(?<![a-z])x(?![a-z])/gi, 'times'], [/[/÷]/g, 'divided by'], [/%/g, 'percent'],
     [/\(/g, 'open bracket'], [/\)/g, 'close bracket'], [/=/g, 'equals'], [/≈/g, 'is about'],
+    [/\^/g, 'to the power of'], [/!/g, 'factorial'], [/√/g, 'square root of'], [/∛/g, 'cube root of'], [/π/g, 'pi'],
   ];
 
   /** `text` is a sum or an answer as shown; `decimal` is the decimal mark it is written with. */

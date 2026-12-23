@@ -40,7 +40,10 @@ test('the single-instance lock is the app’s own: it follows the user-data fold
 
 test('the installer script does not look at, run, change or remove another install', () => {
   const nsh = read('build', 'installer.nsh');
-  const code = nsh.replace(/^\s*;.*$/gm, '');
+  // The one file it deletes is the app's own line in the suite's installed list (src/main/installed.js).
+  const own = 'Delete "$APPDATA\\Recon Towers\\app-link\\installed\\recon-calculator.json"';
+  assert.ok(nsh.includes(own));
+  const code = nsh.replace(/^\s*;.*$/gm, '').replace(own, '');
   // what is left, outside the comments, is the welcome page's words and its macro; nothing that reads or changes files, the registry or programs
   for (const word of ['ReadReg', 'WriteReg', 'DeleteReg', 'RMDir', 'Delete ', 'ExecWait', 'Exec ', 'nsExec', 'Rename', 'CopyFiles', 'recontowers']) assert.ok(!code.includes(word), `installer.nsh uses ${word}`);
   assert.ok(!/uninstall (it |recon calculator )?first/i.test(nsh), 'the welcome page does not tell anyone to uninstall the old app first');

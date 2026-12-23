@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.2.0 (23 December 2026, scientific mode)
+
+- Added: **Scientific** beside **Basic**, with a switch at the top and in the View menu ([#50](https://github.com/neogentrics/rt-calculator/issues/50)): powers, square and cube roots, ln and log, trigonometry and its inverses and hyperbolics, degrees or radians (shown on screen), factorial, π, e, |x| and ×10ˣ. Exact results stay exact; anything that has to be rounded is worked to 40 digits with decimal.js 10.6.0 (MIT) and marked ≈.
+- Changed: keys are coloured by what they do, following the theme; High Contrast outlines them in different styles ([#44](https://github.com/neogentrics/rt-calculator/issues/44)).
+- Fixed: in a large window the keys no longer grow out of proportion to the text and the pop-ups; the narrow layout is as it was ([#45](https://github.com/neogentrics/rt-calculator/issues/45), [#38](https://github.com/neogentrics/rt-calculator/issues/38)).
+- Fixed: closing keeps the typed sum and the memory, quietly, and brings them back ([#46](https://github.com/neogentrics/rt-calculator/issues/46)).
+- Fixed: long answers are whole in History ([#47](https://github.com/neogentrics/rt-calculator/issues/47)); Preferences keeps one height on every section ([#48](https://github.com/neogentrics/rt-calculator/issues/48)); Help closes on a click outside and Ctrl+A selects the sum ([#49](https://github.com/neogentrics/rt-calculator/issues/49)).
+- Changed: Help is laid out in columns in a wide window and one column in a narrow one, with Close always in view ([#51](https://github.com/neogentrics/rt-calculator/issues/51)).
+- Added: an installed copy lists itself for the other Recon Towers apps ([#35](https://github.com/neogentrics/rt-calculator/issues/35)); the Windows uninstaller takes its line out.
+- Added: a Fedora `.rpm`. Changed: the AppImage has a static runtime and no longer needs libfuse2.
+- Changed: semver and minimatch are raised past the versions with advisories.
 - Added: the shared system check from recon-core v0.8.0 (`src/main/core/system-check/`). The Windows installer stops on a Windows older than 10 version 22H2 (build 19045), on 32-bit Windows and on Windows Server, before anything is written; a silent install ends with exit code 1633. The portable file says the same when it starts. A copy already installed keeps working, and the updater offers it nothing there and says why.
 - Changed: CI proves both sides on the Windows runner (which is a server): the real refusal, a faked old Windows, and an install on a faked supported one. The test overrides are in the recon-core piece's README.
 

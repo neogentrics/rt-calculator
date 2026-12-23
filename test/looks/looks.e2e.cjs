@@ -26,12 +26,13 @@ const SHOTS = process.env.LOOKS_SHOTS;
 // What's measured on each screen.
 const SCREENS = {
   answer: {
-    'title': '.toolbar h1', 'toolbar buttons': '.toolbar button',
+    'toolbar buttons': '.toolbar button',
     'the sum': '#sum', 'the answer': '#answer', 'about the answer': '#detail', 'memory': '#memory', 'said': '#said',
-    'copy buttons': '.actions button',
+    'copy buttons': '#copy-answer, #copy-sum',
     'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
     'history title': '.history h2', 'history switch': '.keep', 'history sums': '.h-sum', 'history answers': '.h-answer', 'history clear': '#history-clear',
   },
+  scientific: { 'scientific keys': '#sci-keys .key', 'keys beside them': '.keys.basic .key', 'the switch': '.mode button', 'degrees': '#angle' },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
   // Preferences, one screen for each section (the others are hidden while one is on show).
@@ -47,6 +48,10 @@ const SCREENS = {
 function fill(screen) {
   const $ = (id) => document.getElementById(id);
   const error = screen === 'error';
+  const sci = screen === 'scientific';
+  document.documentElement.dataset.mode = sci ? 'scientific' : 'basic';
+  $('sci-keys').hidden = !sci;
+  $('angle').textContent = sci ? 'DEG' : '';
   $('sum').value = screen === 'start' ? '' : error ? '1 ÷ 0' : '(12.5% of 80 + 3) ÷ 39';
   $('answer').textContent = screen === 'start' ? '' : error ? 'You can’t divide by zero.' : '≈ 0.3333333333';
   $('answer').className = error ? 'error' : '';
@@ -224,7 +229,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
           const box = document.getElementById(id);
           box.showModal();
           if (one) document.getElementById(`prefs-tab-${one}`).click();
-          box.scrollTop = end ? box.scrollHeight : 0;
+          const scrolls = box.querySelector('.help-body') || box;
+          scrolls.scrollTop = end ? scrolls.scrollHeight : 0;
           document.activeElement.blur();
         }, [dialog, screen === 'helpEnd', section]);
       }
@@ -233,7 +239,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     }
     // Under the pointer: each kind of button.
     await win.evaluate(fill, 'answer');
-    for (const selector of ['.key[data-insert="7"]', '.key.tb-primary', '.history-item', '#history-toggle']) {
+    for (const selector of ['.key[data-insert="7"]', '.key.tb-primary', '.keys.basic .key.k-op', '.keys.basic .key.k-mem', '.keys.basic .key.k-clear', '.history-item', '#history-toggle']) {
       await win.hover(selector);
       bad.push(...(await readable({ 'under the pointer': `${selector}:hover${selector === '.history-item' ? ' span' : ''}` })));
     }

@@ -1,7 +1,7 @@
 {
   "name": "rt-calculator",
   "productName": "RT Calculator",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -35,6 +35,7 @@
     "playwright-core": "^1.66.1"
   },
   "dependencies": {
+    "decimal.js": "10.6.0",
     "electron-updater": "^6.8.11",
     "fraction.js": "5.3.4"
   },
@@ -51,7 +52,8 @@
       "package.json",
       "LICENSE",
       "THIRD_PARTY_NOTICES.md",
-      "!node_modules/fraction.js/{tests,examples,src}/**"
+      "!node_modules/fraction.js/{tests,examples,src}/**",
+      "!node_modules/decimal.js/{doc,test}/**"
     ],
     "electronLanguages": [
       "en-US"
@@ -129,6 +131,7 @@
       "target": [
         "AppImage",
         "deb",
+        "rpm",
         "tar.gz"
       ],
       "category": "Utility",
@@ -150,11 +153,20 @@
     },
     "deb": {
       "artifactName": "RT-Calculator-${version}-linux-${arch}.${ext}"
+    },
+    "rpm": {
+      "artifactName": "RT-Calculator-${version}-linux-${arch}.${ext}",
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     }
   },
   "desktopName": "rt-calculator.desktop",
   "overrides": {
-    "tar": "^8.1.7",
-    "node-gyp": "^13.2.0"
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
   }
 }

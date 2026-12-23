@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('calc', {
   load: () => ipcRenderer.invoke('load'),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   saveHistory: (sums) => ipcRenderer.invoke('save-history', sums),
+  saveSession: (session) => ipcRenderer.invoke('save-session', session),
   exportSettings: (settings) => ipcRenderer.invoke('export-settings', settings),
   importSettings: () => ipcRenderer.invoke('import-settings'),
   copy: (text) => ipcRenderer.invoke('copy', text),

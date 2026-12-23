@@ -155,7 +155,28 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: rpmbuild, for the .rpm
+        timeout-minutes: 5
+        run: sudo apt-get update -qq && sudo apt-get install -y rpm
       - run: npm run dist:linux
+      - name: The .rpm installs on a clean Fedora, and the installed app starts
+        timeout-minutes: 10
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" registry.fedoraproject.org/fedora:latest bash -ec '
+            dnf install -y -q /dist/RT-Calculator-*-linux-x86_64.rpm
+            dnf install -y -q xorg-x11-server-Xvfb xauth
+            xvfb-run -a rt-calculator --smoke --no-sandbox | tee /tmp/smoke.log
+            grep -q "window loaded$" /tmp/smoke.log'
+      # A static runtime mounts the image with the system's fusermount3 and needs no libfuse2. A package-type file inside
+      # would make the updater treat the AppImage as a .deb or .rpm, and it could not replace itself.
+      - name: The AppImage needs no libfuse2 and can still update itself
+        timeout-minutes: 5
+        run: |
+          image="$(echo "$PWD"/dist/RT-Calculator-*.AppImage)"
+          chmod +x "$image"
+          if readelf -d "$image" | grep -q NEEDED; then echo "the AppImage runtime needs a shared library"; exit 1; fi
+          mkdir inside && cd inside && "$image" --appimage-extract > /dev/null
+          test ! -e squashfs-root/resources/package-type || { echo "the AppImage carries a package-type file"; exit 1; }
       - name: The .deb installs, and the installed app starts with its sandbox and works
         timeout-minutes: 10
         run: |
@@ -190,6 +211,7 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
+            dist/*.rpm
             dist/*.tar.gz
             dist/latest-linux.yml
           retention-days: 14
@@ -248,10 +270,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")" ] || { echo "the tag and package.json disagree"; exit 1; }
-          for kind in exe AppImage deb tar.gz dmg; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
+          for kind in exe AppImage deb rpm tar.gz dmg; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
           for feed in latest.yml latest-linux.yml; do test -f "dist/$feed" || { echo "no $feed was built: installed copies could not find the update"; exit 1; }; done
-          (cd dist && sha256sum *.exe *.AppImage *.deb *.tar.gz *.dmg > SHA256SUMS.txt)
+          (cd dist && sha256sum *.exe *.AppImage *.deb *.rpm *.tar.gz *.dmg > SHA256SUMS.txt)
           cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.rpm dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
             --title "RT Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md

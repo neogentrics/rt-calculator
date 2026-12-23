@@ -26,8 +26,9 @@ const narrow = window.matchMedia('(max-width: 599px)');
 let settings;
 let how = Calc.style();    // how numbers are written: the decimal mark and what groups thousands
 let sums = [];             // the history, newest first
-let memory = null;         // an exact value, or null when memory is empty; forgotten when the app closes
-let result = null;         // the exact value of the sum on screen, once worked out
+let memory = null;         // { value, approx }, or null when memory is empty
+let result = null;         // the value of the sum on screen, once worked out
+let approx = false;        // that value was worked out to many digits, not exactly
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
@@ -42,6 +43,7 @@ function applyLook(list) {
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const id = settings.theme === 'auto' ? list.themes.find((t) => t.tone === (dark ? 'dark' : 'light')).id : settings.theme;
   const theme = list.themes.find((t) => t.id === id);
+  root.toggleAttribute('data-flat', Boolean(theme.flat));      // High Contrast: the keys are outlined, not filled
   // applyChoice sets the theme, tone, finish, Crystal's blue version and the typeface. High Contrast takes no finish.
   applyChoice(root, { theme: theme.id, look: theme.flat ? 'solid' : settings.look, crystal: settings.crystal, font: settings.font }, lists, userFonts);
 }
@@ -64,6 +66,10 @@ function clean(raw, current, list) {
     keepHistory: flag(raw.keepHistory, current.keepHistory),
     historyOpen: flag(raw.historyOpen, current.historyOpen),
     largeText: flag(raw.largeText, current.largeText),
+    // How wide History was dragged, in pixels; 0 is the width that follows the window. Not in the settings file.
+    historyWidth: Number.isInteger(raw.historyWidth) && raw.historyWidth >= 0 && raw.historyWidth <= 4000 ? raw.historyWidth : current.historyWidth,
+    mode: one(raw.mode, ['basic', 'scientific'], current.mode),
+    angle: one(raw.angle, ['deg', 'rad'], current.angle),
     // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
     updateCheck: flag(raw.updateCheck, current.updateCheck),
   };
@@ -72,6 +78,34 @@ function clean(raw, current, list) {
 const failed = (what) => (err) => say(`${what}: ${err.message}`);
 const saveSettings = () => window.calc.saveSettings(settings).catch(failed('Your settings could not be saved'));
 const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your history could not be saved'));
+
+// Closing never loses work: the sum being typed and the memory are written down as they change, and put back at the
+// next start. Nothing is written before they have been put back.
+let kept = null;           // what was last written, so that nothing is written twice
+function keepSession() {
+  if (kept === null) return;
+  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '' };
+  const text = JSON.stringify(session);
+  if (text === kept) return;
+  kept = text;
+  window.calc.saveSession(session).catch(failed('Your sum and memory could not be saved'));
+}
+
+function restoreSession(session = {}) {
+  const got = session.memory && Calc.evaluate(session.memory, Calc.CANONICAL);
+  if (got && got.ok) memory = { value: got.value, approx: got.approx };
+  drawMemory();
+  if (session.sum) {
+    setSum(session.sum);
+    if (session.answered && work()) fresh = true;
+  }
+  kept = '';
+  keepSession();
+}
+
+/** Trigonometry means something else in radians, so a history line that used them says so. */
+const RAD = 'rad:';
+const readKept = (entry) => (entry.startsWith(RAD) ? { sum: entry.slice(RAD.length), angle: 'rad' } : { sum: entry, angle: 'deg' });
 
 let saidTimer;
 function say(text) {
@@ -94,8 +128,8 @@ const inWords = (text) => Speech.spoken(text, how.decimal);
 const valueInWords = (f) => (f.text.length > 100 ? `a number of ${f.text.length} characters` : inWords(f.text));
 
 /** "1 divided by 4 equals 0.25" */
-function sentence(sum, value) {
-  const f = shown(value);
+function sentence(sum, value, near) {
+  const f = shown(value, near);
   return `${sum.length > 200 ? 'The answer' : inWords(sum)} ${f.exact ? 'equals' : 'is about'} ${valueInWords(f)}`;
 }
 
@@ -129,8 +163,8 @@ function restyle() {
 // ---- The display
 
 /** How a value is shown: "0.3", or "≈ 0.3333333333" when it had to be rounded. */
-function shown(value) {
-  const f = Calc.format(value, settings.digits, how);
+function shown(value, near = false) {
+  const f = Calc.format(value, settings.digits, how, near);
   return { ...f, line: f.exact ? f.text : `≈ ${f.text}` };
 }
 
@@ -141,7 +175,7 @@ function about(f) {
 }
 
 function showAnswer() {
-  const f = shown(result);
+  const f = shown(result, approx);
   $('answer').className = f.line.length > 20 ? 'long' : '';
   $('answer').textContent = f.line;
   $('detail').textContent = about(f);
@@ -149,6 +183,7 @@ function showAnswer() {
 
 function forget() {
   result = null;
+  approx = false;
   fresh = false;
   $('answer').className = '';
   $('answer').textContent = '';
@@ -160,13 +195,14 @@ function setSum(text, caret = text.length) {
   input.setSelectionRange(caret, caret);
   if (caret === text.length) input.scrollLeft = input.scrollWidth;
   forget();
+  keepSession();
 }
 
 /** Work out the sum on screen. Returns whether there is an answer. */
 function work() {
   if (result) return true;
   if (!input.value.trim()) return false;
-  const got = Calc.evaluate(input.value, how);
+  const got = Calc.evaluate(input.value, how, { angle: settings.angle });
   if (!got.ok) {
     forget();
     $('answer').className = 'error';
@@ -175,18 +211,21 @@ function work() {
     return false;
   }
   result = got.value;
+  approx = got.approx;
   worked = input.value.trim().replace(/\s*=$/, '');
   showAnswer();
+  keepSession();
   return true;
 }
 
 function equals() {
   if (!work()) return;
   fresh = true;
-  announce(sentence(worked, result));
-  const kept = Calc.restyle(worked, how, Calc.CANONICAL);      // saved one way, whatever is chosen
-  if (settings.keepHistory && sums[0] !== kept) {
-    sums = [kept, ...sums].slice(0, MAX_SUMS);
+  announce(sentence(worked, result, approx));
+  const one = Calc.restyle(worked, how, Calc.CANONICAL);      // saved one way, whatever is chosen
+  const entry = settings.angle === 'rad' && Calc.usesAngle(one) ? `${RAD}${one}` : one;
+  if (settings.keepHistory && sums[0] !== entry) {
+    sums = [entry, ...sums].slice(0, MAX_SUMS);
     saveHistory();
     drawHistory();
   }
@@ -194,12 +233,12 @@ function equals() {
 
 // ---- The keys
 
-const CARRIES_ON = /^\s*([+\-−*×·/÷xX%]|of)/;     // after =, these work on the answer
+const CARRIES_ON = /^\s*([+\-−*×·/÷xX%^!]|of)/;     // after =, these work on the answer
 
 /** Before something is put into the sum just after =: start again, or start from the answer. */
 function begin(text) {
   if (!fresh) return;
-  setSum(CARRIES_ON.test(text) ? Calc.literal(result, how) : '');
+  setSum(CARRIES_ON.test(text) ? Calc.literal(result, how, approx) : '');
 }
 
 function insert(text) {
@@ -215,7 +254,7 @@ function backspace() {
   let from = input.selectionStart;
   const to = input.selectionEnd;
   if (from === to) {
-    const sign = /( of | [+−×÷] |.)$/s.exec(input.value.slice(0, from));
+    const sign = /( of | [+−×÷] |(?:asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log|ln|√|∛)\($| × 10\^|.)$/s.exec(input.value.slice(0, from));
     if (!sign) { announce('Nothing to delete'); return; }
     from -= sign[1].length;
   }
@@ -225,27 +264,73 @@ function backspace() {
 }
 
 function plusMinus() {
-  if (fresh) setSum(Calc.literal(result, how));
+  if (fresh) setSum(Calc.literal(result, how, approx));
   setSum(Calc.toggleSign(input.value, how));
   announce(`Sum: ${inWords(input.value)}`);
 }
 
 function drawMemory() {
-  const f = memory && shown(memory);
+  const f = memory && shown(memory.value, memory.approx);
   $('memory').textContent = f ? `M ${f.exact ? '=' : '≈'} ${f.text}` : '';
+  keepSession();
 }
 
 function addToMemory(sign) {
   if (!work()) return;
   const value = sign > 0 ? result : result.neg();
-  memory = memory ? memory.add(value) : value;
+  memory = memory ? { value: memory.value.add(value), approx: memory.approx || approx } : { value, approx };
   drawMemory();
   fresh = true;
-  const f = shown(memory);
+  const f = shown(memory.value, memory.approx);
   announce(`Memory is ${f.exact ? '' : 'about '}${valueInWords(f)}`);
 }
 
+// ---- Basic and Scientific
+
+function drawMode() {
+  const scientific = settings.mode === 'scientific';
+  document.documentElement.dataset.mode = settings.mode;
+  for (const button of document.querySelectorAll('.mode button')) {
+    const on = button.dataset.mode === settings.mode;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-pressed', String(on));
+  }
+  $('sci-keys').hidden = !scientific;
+  if (!scientific) showFunctions(false);
+  drawAngle();
+}
+
+function setMode(mode) {
+  settings.mode = mode;
+  saveSettings();
+  drawMode();
+  announce(mode === 'scientific' ? 'Scientific keys' : 'Basic keys');
+}
+
+/** In a narrow window the scientific keys take the basic keys' place while asked for. */
+function showFunctions(open) {
+  $('pads').classList.toggle('functions', open);
+  $('functions-toggle').setAttribute('aria-expanded', String(open));
+}
+
+function drawAngle() {
+  const rad = settings.angle === 'rad';
+  const key = $('key-angle');
+  key.textContent = rad ? 'RAD' : 'DEG';
+  key.setAttribute('aria-label', rad ? 'Angles are in radians. Use degrees' : 'Angles are in degrees. Use radians');
+  $('angle').textContent = settings.mode === 'scientific' ? (rad ? 'RAD' : 'DEG') : '';
+}
+
+function swapAngle() {
+  settings.angle = settings.angle === 'rad' ? 'deg' : 'rad';
+  saveSettings();
+  drawAngle();
+  if (result) { result = null; work(); }
+  announce(settings.angle === 'rad' ? 'Radians' : 'Degrees');
+}
+
 const ACTIONS = {
+  angle: swapAngle,
   clear: () => { setSum(''); announce('Cleared'); },
   back: backspace,
   sign: plusMinus,
@@ -254,7 +339,7 @@ const ACTIONS = {
   'm-sub': () => addToMemory(-1),
   mr: () => {
     if (!memory) { announce('Memory is empty'); return; }
-    insert(Calc.literal(memory, how));
+    insert(Calc.literal(memory.value, how, memory.approx));
     announce(`Memory recalled. Sum: ${inWords(input.value)}`);
   },
   mc: () => { memory = null; drawMemory(); announce('Memory cleared'); },
@@ -264,7 +349,7 @@ const ACTIONS = {
 
 async function copy(whole) {
   if (!result) { say('There is no answer to copy yet.'); return; }
-  const f = shown(result);
+  const f = shown(result, approx);
   try {
     await window.calc.copy(whole ? `${worked} ${f.exact ? '=' : '≈'} ${f.text}` : f.text);
     say(whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
@@ -275,31 +360,28 @@ async function copy(whole) {
 
 // ---- History
 
-function line(sum) {
-  const got = Calc.evaluate(sum, Calc.CANONICAL);
-  if (!got.ok) return got.error;
-  const f = shown(got.value);
-  return f.exact ? `= ${f.text}` : f.line;
-}
-
 function drawHistory() {
-  $('history-list').replaceChildren(...sums.map((sum) => {
+  $('history-list').replaceChildren(...sums.map((entry) => {
+    const { sum, angle } = readKept(entry);
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'history-item';
     const written = Calc.restyle(sum, Calc.CANONICAL, how);
-    for (const [cls, text] of [['h-sum', written], ['h-answer', line(sum)]]) {
+    const got = Calc.evaluate(sum, Calc.CANONICAL, { angle });
+    const f = got.ok && shown(got.value, got.approx);
+    const answer = !got.ok ? got.error : f.exact ? `= ${f.text}` : f.line;
+    for (const [cls, text] of [['h-sum', angle === 'rad' ? `${written}  (radians)` : written], ['h-answer', answer]]) {
       const span = document.createElement('span');
       span.className = cls;
       span.textContent = text;
       button.append(span);
     }
-    const got = Calc.evaluate(sum, Calc.CANONICAL);
-    if (got.ok) button.setAttribute('aria-label', sentence(written, got.value));
+    if (got.ok) button.setAttribute('aria-label', sentence(written, got.value, got.approx));
     button.addEventListener('click', () => {
+      if (Calc.usesAngle(sum) && settings.angle !== angle) swapAngle();
       setSum(written);
-      if (work()) announce(sentence(written, result));
+      if (work()) announce(sentence(written, result, approx));
       fresh = true;
       if (narrow.matches) showHistory(false);
       input.focus();
@@ -316,12 +398,59 @@ function drawHistory() {
 function showHistory(open) {
   $('history').hidden = !open;
   $('history-toggle').setAttribute('aria-expanded', String(open));
+  drawHistoryWidth();
+}
+
+// ---- How wide History is: dragged, or the arrow keys, on the line beside it. The style holds it within what fits.
+
+function drawHistoryWidth() {
+  const root = document.documentElement.style;
+  if (settings.historyWidth) root.setProperty('--history-width', `${settings.historyWidth}px`);
+  else root.removeProperty('--history-width');
+  const grip = $('history-grip');
+  if (!$('history').hidden) grip.setAttribute('aria-valuenow', String(Math.round($('history').getBoundingClientRect().width)));
+}
+
+function setHistoryWidth(px) {
+  settings.historyWidth = Math.round(Math.min(Math.max(px, 0), 4000)) || 0;
+  drawHistoryWidth();
+  settings.historyWidth = Number($('history-grip').getAttribute('aria-valuenow'));      // what fitted is what is kept
+  drawHistoryWidth();
+}
+
+function gripHistory() {
+  const grip = $('history-grip');
+  const width = () => $('history').getBoundingClientRect().width;
+  let from = null;
+  grip.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    from = { x: event.clientX, width: width() };
+    grip.setPointerCapture(event.pointerId);
+    grip.classList.add('dragging');
+  });
+  grip.addEventListener('pointermove', (event) => { if (from) setHistoryWidth(Math.max(from.width + from.x - event.clientX, 1)); });
+  for (const type of ['pointerup', 'pointercancel']) grip.addEventListener(type, () => {
+    if (!from) return;
+    from = null;
+    grip.classList.remove('dragging');
+    saveSettings();
+  });
+  grip.addEventListener('keydown', (event) => {
+    const to = { ArrowLeft: width() + 20, ArrowRight: width() - 20, Home: 1, End: 4000 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    setHistoryWidth(to);
+    saveSettings();
+  });
+  grip.addEventListener('dblclick', () => { setHistoryWidth(0); saveSettings(); });
+  window.addEventListener('resize', drawHistoryWidth);
 }
 
 // ---- The keyboard
 
 function onKey(event) {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open], #copy-pop:popover-open')) return;      // Escape closes the pop-up, not the sum
   const { key } = event;
   const command = event.ctrlKey || event.metaKey;
   const on = event.target;
@@ -333,6 +462,12 @@ function onKey(event) {
     } else if (key.toLowerCase() === 'c' && (event.shiftKey || (input.selectionStart === input.selectionEnd && String(getSelection()) === ''))) {
       event.preventDefault();
       copy(event.shiftKey);
+    }
+    // Select all means the sum, not every word in the window.
+    if (key.toLowerCase() === 'a' && !event.shiftKey && on !== input) {
+      event.preventDefault();
+      input.focus();
+      input.select();
     }
     return;
   }
@@ -350,7 +485,7 @@ function onKey(event) {
   } else if ((key === 'Enter' && (on === input || on === document.body)) || key === '=') {
     event.preventDefault();
     equals();
-  } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.,+\-*/%()]$/.test(key)) {
+  } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.,+\-*/%()^!a-z]$/i.test(key)) {
     input.focus();                // typing with a button in focus still types into the sum
   }
 }
@@ -398,6 +533,7 @@ function apply(list) {
   drawTextSize();
   applyLook(list);
   restyle();
+  drawMode();
   showHistory(settings.historyOpen && !narrow.matches);
 }
 
@@ -474,10 +610,11 @@ function show(id) {
   $('prefs-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
+  if (id === 'help') $('help-body').scrollTop = 0;
   if (id === 'prefs') showSection(prefsSection, true);
 }
 
-// ---- Preferences: sections, as tall as the one on show, closed by a click outside
+// ---- Preferences: sections, all the same height, closed by a click outside (Help too)
 
 const SECTIONS = ['appearance', 'numbers', 'updates', 'file'];
 let prefsSection = SECTIONS[0];
@@ -535,6 +672,7 @@ function onMenu(command, value) {
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
   else if (command === 'large-text') $('large-text').click();
+  else if (command === 'mode') setMode(value);
   else if (command === 'update-now') checkUpdates(true);
   else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
@@ -553,7 +691,7 @@ async function start() {
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false,
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', historyWidth: 0,
   };
   settings = clean(was, first, list);
   sums = saved.history;
@@ -585,12 +723,18 @@ async function start() {
   });
 
   // The mouse leaves the caret where it is; Tab still reaches every key.
-  document.querySelector('.keys').addEventListener('mousedown', (event) => event.preventDefault());
+  $('pads').addEventListener('mousedown', (event) => event.preventDefault());
+  for (const button of document.querySelectorAll('.mode button')) button.addEventListener('click', (event) => {
+    setMode(button.dataset.mode);
+    if (event.detail) input.focus();      // after a mouse click, Enter still works out the sum
+  });
+  $('functions-toggle').addEventListener('click', () => showFunctions(!$('pads').classList.contains('functions')));
   for (const key of document.querySelectorAll('.key')) {
     key.addEventListener('click', () => {
       if (key.dataset.act) { ACTIONS[key.dataset.act](); return; }
       insert(key.dataset.insert);
       announce(inWords(key.dataset.insert));
+      if (key.closest('#sci-keys')) showFunctions(false);      // back to the digits, where the keys are folded
     });
   }
   // Typing or pasting straight after = starts again, or carries on from the answer.
@@ -599,13 +743,15 @@ async function start() {
     if (event.inputType === 'insertText' && event.data?.trim()) begin(event.data);
     else if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') setSum('');
   });
-  input.addEventListener('input', forget);
+  input.addEventListener('input', () => { forget(); keepSession(); });
   input.addEventListener('mousedown', () => { fresh = false; });
   input.addEventListener('keydown', (event) => { if (/^(Arrow|Home|End)/.test(event.key)) fresh = false; });
   document.addEventListener('keydown', onKey);
 
   $('copy-answer').addEventListener('click', () => copy(false));
   $('copy-sum').addEventListener('click', () => copy(true));
+  for (const [id, whole] of [['pop-answer', false], ['pop-sum', true]]) $(id).addEventListener('click', () => { $('copy-pop').hidePopover(); copy(whole); });
+  gripHistory();
   $('history-toggle').addEventListener('click', () => {
     const open = $('history').hidden;
     showHistory(open);
@@ -618,6 +764,8 @@ async function start() {
   for (const id of SECTIONS) $(`prefs-tab-${id}`).addEventListener('click', () => showSection(id));
   $('prefs-nav').addEventListener('keydown', onSectionKey);
   closeOnOutsideClick($('prefs'));
+  closeOnOutsideClick($('help'));
+  restoreSession(saved.session);
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 

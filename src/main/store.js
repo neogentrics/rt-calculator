@@ -1,6 +1,6 @@
 'use strict';
-// The three files the app keeps, all in its own user folder: settings.json, history.json and window.json (where the
-// window was; kept apart from the settings, which belong to the person and not to one computer's screens).
+// The files the app keeps, all in its own user folder: settings.json, history.json, session.json (the sum being typed
+// and the memory, so that closing loses nothing) and window.json (where the window was; kept apart from the settings, which belong to the person and not to one computer's screens).
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -40,6 +40,10 @@ function write(file, data) {
 
 const sums = (list) => (Array.isArray(list) ? list.filter((s) => typeof s === 'string' && s && s.length <= MAX_LENGTH).slice(0, MAX_SUMS) : []);
 
+const text = (value) => (typeof value === 'string' && value.length <= MAX_LENGTH ? value : '');
+/** The sum being typed, whether its answer was on screen, and the memory. */
+const session = (from) => ({ sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory) });
+
 /** `fallback` is { from, names }: files named in `names` that are missing from `folder` are read from the folder `from` instead
  *  (the files that could not be copied from the old Recon Calculator folder, src/main/legacy-data.js). Writes always go to `folder`. */
 function store(folder, fallback = { from: null, names: [] }) {
@@ -47,12 +51,15 @@ function store(folder, fallback = { from: null, names: [] }) {
   const settingsFile = path.join(folder, 'settings.json');
   const historyFile = path.join(folder, 'history.json');
   const windowFile = path.join(folder, 'window.json');
+  const sessionFile = path.join(folder, 'session.json');
   return {
     settings: () => read(settingsFile, spare('settings.json')),
     history: () => sums(read(historyFile, spare('history.json')).sums),                       // newest first
     saveSettings: (settings) => write(settingsFile, { ...settings }),
     saveHistory: (list) => write(historyFile, { version: 1, sums: sums(list) }),
     window: () => read(windowFile, spare('window.json')),
+    session: () => session(read(sessionFile)),
+    saveSession: (value) => write(sessionFile, session(value)),
     saveWindow: (state) => write(windowFile, state),
   };
 }
