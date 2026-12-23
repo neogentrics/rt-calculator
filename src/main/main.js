@@ -13,6 +13,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
+const whatsNew = require('./whats-new');
 const { copyOnce, oldFolder } = require('./legacy-data');
 const { store } = require('./store');
 const { keeper } = require('./session-keeper');
@@ -119,6 +120,8 @@ function open() {
   const old = oldFolder({ appData: app.getPath('appData'), userData: app.getPath('userData'), name: app.getName(), packaged: app.isPackaged, env: process.env });
   const legacy = copyOnce({ from: old, to: app.getPath('userData') });
   const files = store(app.getPath('userData'), { from: old, names: legacy.failed });
+  // Asked before anything is written: is this the first time the calculator has run for this person?
+  const notes = whatsNew.create({ folder: app.getPath('userData'), root: path.join(__dirname, '..', '..'), version: app.getVersion() });
   // Only the app's own files load for a page. Anything else (http, https, ws, a remote font) is cancelled; the one thing
   // let through is the updater's own request to GitHub, which no page made (updates.allowRequest).
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
@@ -148,6 +151,8 @@ function open() {
   ipcMain.handle('export-settings', exportSettings);
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
+  ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));
+  ipcMain.handle('open-changelog', () => shell.openExternal(whatsNew.PAGE).then(() => true, () => false));
   // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in
   // updates.js until then), or when the person asked for it right now.
   updater = updates.createUpdater({

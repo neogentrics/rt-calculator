@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('calc', {
   installUpdate: () => ipcRenderer.invoke('update-install'),
   onUpdate: (run) => ipcRenderer.on('update', (event, status) => run(status)),
   openDownloadPage: (version) => ipcRenderer.invoke('open-download-page', String(version)),
+  whatsNew: (asked) => ipcRenderer.invoke('whats-new', asked === true),
+  openChangelog: () => ipcRenderer.invoke('open-changelog'),
   onMenu: (run) => ipcRenderer.on('menu', (event, command, value) => run(command, value)),
 });
 

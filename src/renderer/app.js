@@ -9,6 +9,7 @@ import { createUserFonts } from './shared/theme/fonts-user.js';
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
+const MODES = ['basic', 'scientific', 'units'];
 let lookIds = [];          // the ids in looks.json, read at start: no look is named in this file
 let lists;                 // { themes, looks, fonts }: themes.json, looks.json and fonts.json
 let picker;                // the shared picker in Preferences (recon-theme 0.7)
@@ -29,6 +30,8 @@ let sums = [];             // the history, newest first
 let memory = null;         // { value, approx }, or null when memory is empty
 let result = null;         // the value of the sum on screen, once worked out
 let approx = false;        // that value was worked out to many digits, not exactly
+let unit = null;           // the unit that value is in, after a conversion
+let constants = new Map(); // the person's own named numbers, as the engine reads them
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
@@ -68,11 +71,32 @@ function clean(raw, current, list) {
     largeText: flag(raw.largeText, current.largeText),
     // How wide History was dragged, in pixels; 0 is the width that follows the window. Not in the settings file.
     historyWidth: Number.isInteger(raw.historyWidth) && raw.historyWidth >= 0 && raw.historyWidth <= 4000 ? raw.historyWidth : current.historyWidth,
-    mode: one(raw.mode, ['basic', 'scientific'], current.mode),
+    mode: one(raw.mode, MODES, current.mode),
+    // The Units screen's two units: always a pair of one kind.
+    ...units(raw, current),
+    constants: Array.isArray(raw.constants) ? cleanConstants(raw.constants) : current.constants,
     angle: one(raw.angle, ['deg', 'rad'], current.angle),
     // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
     updateCheck: flag(raw.updateCheck, current.updateCheck),
   };
+}
+
+function units(raw, current) {
+  const from = Units.UNITS.find((u) => u.sym === raw.unitFrom);
+  const to = Units.UNITS.find((u) => u.sym === raw.unitTo);
+  return from && to && from.cat === to.cat ? { unitFrom: from.sym, unitTo: to.sym } : { unitFrom: current.unitFrom, unitTo: current.unitTo };
+}
+
+/** The named numbers from a saved or imported list: only the ones that can be used, each name once. */
+function cleanConstants(list) {
+  const seen = new Set();
+  return list.filter((one) => {
+    if (!Array.isArray(one) || one.length !== 2 || one.some((part) => typeof part !== 'string' || part.length > 200)) return false;
+    const name = one[0].toLowerCase();
+    if (seen.has(name) || !Calc.readConstants([one]).size) return false;
+    seen.add(name);
+    return true;
+  }).slice(0, Calc.MAX_CONSTANTS);
 }
 
 const failed = (what) => (err) => say(`${what}: ${err.message}`);
@@ -125,12 +149,14 @@ function announce(text) {
 }
 
 const inWords = (text) => Speech.spoken(text, how.decimal);
+const unitWords = (u) => (u ? ` ${u.plural}` : '');
+const tail = (u) => (u ? ` ${u.sym}` : '');
 const valueInWords = (f) => (f.text.length > 100 ? `a number of ${f.text.length} characters` : inWords(f.text));
 
 /** "1 divided by 4 equals 0.25" */
-function sentence(sum, value, near) {
+function sentence(sum, value, near, into = null) {
   const f = shown(value, near);
-  return `${sum.length > 200 ? 'The answer' : inWords(sum)} ${f.exact ? 'equals' : 'is about'} ${valueInWords(f)}`;
+  return `${sum.length > 200 ? 'The answer' : inWords(sum)} ${f.exact ? 'equals' : 'is about'} ${valueInWords(f)}${unitWords(into)}`;
 }
 
 // ---- How numbers are written
@@ -158,6 +184,7 @@ function restyle() {
   else $('answer').textContent = '';      // an error message may name the old mark
   drawMemory();
   drawHistory();
+  drawConstants();
 }
 
 // ---- The display
@@ -176,14 +203,16 @@ function about(f) {
 
 function showAnswer() {
   const f = shown(result, approx);
-  $('answer').className = f.line.length > 20 ? 'long' : '';
-  $('answer').textContent = f.line;
+  const line = `${f.line}${tail(unit)}`;
+  $('answer').className = line.length > 20 ? 'long' : '';
+  $('answer').textContent = line;
   $('detail').textContent = about(f);
 }
 
 function forget() {
   result = null;
   approx = false;
+  unit = null;
   fresh = false;
   $('answer').className = '';
   $('answer').textContent = '';
@@ -202,7 +231,8 @@ function setSum(text, caret = text.length) {
 function work() {
   if (result) return true;
   if (!input.value.trim()) return false;
-  const got = Calc.evaluate(input.value, how, { angle: settings.angle });
+  const text = asked();
+  const got = Calc.evaluate(text, how, { angle: settings.angle, constants });
   if (!got.ok) {
     forget();
     $('answer').className = 'error';
@@ -212,7 +242,9 @@ function work() {
   }
   result = got.value;
   approx = got.approx;
-  worked = input.value.trim().replace(/\s*=$/, '');
+  unit = got.unit || null;
+  worked = text.trim().replace(/\s*=$/, '');
+  if (got.unit) followUnits(got.from, got.unit);
   showAnswer();
   keepSession();
   return true;
@@ -221,8 +253,9 @@ function work() {
 function equals() {
   if (!work()) return;
   fresh = true;
-  announce(sentence(worked, result, approx));
-  const one = Calc.restyle(worked, how, Calc.CANONICAL);      // saved one way, whatever is chosen
+  announce(sentence(worked, result, approx, unit));
+  // Saved one way, whatever is chosen, and with named numbers written out: history stays true when they change.
+  const one = Calc.restyle(Calc.expand(worked, how, constants), how, Calc.CANONICAL);
   const entry = settings.angle === 'rad' && Calc.usesAngle(one) ? `${RAD}${one}` : one;
   if (settings.keepHistory && sums[0] !== entry) {
     sums = [entry, ...sums].slice(0, MAX_SUMS);
@@ -285,22 +318,143 @@ function addToMemory(sign) {
   announce(`Memory is ${f.exact ? '' : 'about '}${valueInWords(f)}`);
 }
 
-// ---- Basic and Scientific
+// ---- The Units screen: the number is in the sum box, the two units are chosen above the keys
+
+/** What is to be worked out: on the Units screen a plain sum takes the chosen units, as if they had been typed. */
+function asked() {
+  const text = input.value;
+  if (settings.mode !== 'units') return text;
+  const typed = Units.conversion(text);
+  const sum = text.replace(/[\s=]+$/, '');
+  if (!typed) return `${sum} ${settings.unitFrom} in ${settings.unitTo}`;
+  const sameKind = typed.from && !typed.to && typed.from.cat === Units.find(settings.unitTo).cat;
+  return sameKind ? `${sum} in ${settings.unitTo}` : text;
+}
+
+/** A conversion typed by hand moves the two lists to its units. */
+function followUnits(from, to) {
+  if (settings.mode !== 'units' || (settings.unitFrom === from.sym && settings.unitTo === to.sym)) return;
+  settings.unitFrom = from.sym;
+  settings.unitTo = to.sym;
+  saveSettings();
+  drawUnits();
+}
+
+function drawUnits() {
+  const cat = Units.find(settings.unitFrom).cat;
+  $('unit-kind').value = cat;
+  for (const [id, chosen] of [['unit-from', settings.unitFrom], ['unit-to', settings.unitTo]]) {
+    $(id).replaceChildren(...Units.UNITS.filter((u) => u.cat === cat).map((u) => new Option(u.plural === u.sym ? u.sym : `${u.plural} (${u.sym})`, u.sym)));
+    $(id).value = chosen;
+  }
+}
+
+/** New units from the lists: the number stays, any units typed with it go, and it is converted again. */
+function chooseUnits(from, to) {
+  const typed = Units.conversion(input.value);
+  if (typed?.from) setSum(typed.amount);
+  settings.unitFrom = from;
+  settings.unitTo = to;
+  saveSettings();
+  drawUnits();
+  forget();
+  if (input.value.trim() && work()) {
+    fresh = true;
+    announce(sentence(worked, result, approx, unit));
+  }
+}
+
+function wireUnits() {
+  $('unit-kind').replaceChildren(...Units.CATEGORIES.map((c) => new Option(c.label, c.id)));
+  $('unit-kind').addEventListener('change', () => {
+    const kind = Units.CATEGORIES.find((c) => c.id === $('unit-kind').value);
+    chooseUnits(kind.from, kind.to);
+  });
+  $('unit-from').addEventListener('change', () => chooseUnits($('unit-from').value, settings.unitTo));
+  $('unit-to').addEventListener('change', () => chooseUnits(settings.unitFrom, $('unit-to').value));
+  $('unit-swap').addEventListener('click', () => chooseUnits(settings.unitTo, settings.unitFrom));
+}
+
+// ---- A person's own named numbers, kept with the settings
+
+function drawConstants() {
+  $('constants-list').replaceChildren(...settings.constants.map(([name, value]) => {
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = `${name} = ${Calc.restyle(value, Calc.CANONICAL, how)}`;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tb-btn';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${name}`);
+    remove.addEventListener('click', () => {
+      setConstants(settings.constants.filter(([other]) => other !== name));
+      $('constant-name').focus();
+      tell(`Removed ${name}.`);
+    });
+    li.append(text, remove);
+    return li;
+  }));
+  $('constants-none').hidden = settings.constants.length > 0;
+}
+
+function setConstants(list) {
+  settings.constants = list;
+  constants = Calc.readConstants(list);
+  saveSettings();
+  drawConstants();
+  // The answer on screen may have used a number that changed.
+  if (result) { forget(); work(); }
+}
+
+function addConstant() {
+  const name = $('constant-name').value.trim();
+  const value = $('constant-value').value.trim().replace(/\s*=$/, '');
+  const bad = !name ? 'Give the number a name.' : Calc.nameError(name);
+  if (bad) { tell(bad); $('constant-name').focus(); return; }
+  const percent = value.endsWith('%');
+  const got = Calc.evaluate(percent ? value.slice(0, -1) : value, how, { angle: settings.angle });
+  const problem = !value ? 'Type the number, or a sum such as 1200 ÷ 12.' : !got.ok ? got.error : got.unit ? 'A named number has no unit.' : '';
+  if (problem) { tell(problem); $('constant-value').focus(); return; }
+  const kept = `${Calc.literal(got.value, Calc.CANONICAL, got.approx)}${percent ? '%' : ''}`;
+  const had = settings.constants.some(([other]) => other.toLowerCase() === name.toLowerCase());
+  if (!had && settings.constants.length >= Calc.MAX_CONSTANTS) { tell(`There is room for ${Calc.MAX_CONSTANTS} named numbers. Remove one first.`); return; }
+  setConstants([...settings.constants.filter(([other]) => other.toLowerCase() !== name.toLowerCase()), [name, kept]]);
+  $('constant-name').value = '';
+  $('constant-value').value = '';
+  $('constant-name').focus();
+  tell(had ? `Changed ${name}.` : `Added ${name}. Type ${name} in a sum to use it.`);
+}
+
+function wireConstants() {
+  $('constant-add').addEventListener('click', addConstant);
+  for (const id of ['constant-name', 'constant-value']) $(id).addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); addConstant(); }
+  });
+}
+
+// ---- Basic, Scientific and Units
+
+const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion' };
 
 function drawMode() {
   const scientific = settings.mode === 'scientific';
   document.documentElement.dataset.mode = settings.mode;
   $('mode').value = settings.mode;
   $('sci-keys').hidden = !scientific;
+  $('units-bar').hidden = settings.mode !== 'units';
   if (!scientific) showFunctions(false);
+  drawUnits();
   drawAngle();
 }
 
 function setMode(mode) {
-  settings.mode = mode;
+  settings.mode = MODES.includes(mode) ? mode : 'basic';
   saveSettings();
   drawMode();
-  announce(mode === 'scientific' ? 'Scientific keys' : 'Basic keys');
+  // What is on screen may be read differently on another screen.
+  if (result) { forget(); work(); }
+  announce(MODE_WORDS[settings.mode]);
 }
 
 /** In a narrow window the scientific keys take the basic keys' place while asked for. */
@@ -346,8 +500,9 @@ const ACTIONS = {
 async function copy(whole) {
   if (!result) { say('There is no answer to copy yet.'); return; }
   const f = shown(result, approx);
+  const answer = `${f.text}${tail(unit)}`;
   try {
-    await window.calc.copy(whole ? `${worked} ${f.exact ? '=' : '≈'} ${f.text}` : f.text);
+    await window.calc.copy(whole ? `${worked} ${f.exact ? '=' : '≈'} ${answer}` : answer);
     say(whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
   } catch (err) {
     failed('It could not be copied')(err);
@@ -366,18 +521,18 @@ function drawHistory() {
     const written = Calc.restyle(sum, Calc.CANONICAL, how);
     const got = Calc.evaluate(sum, Calc.CANONICAL, { angle });
     const f = got.ok && shown(got.value, got.approx);
-    const answer = !got.ok ? got.error : f.exact ? `= ${f.text}` : f.line;
+    const answer = !got.ok ? got.error : `${f.exact ? `= ${f.text}` : f.line}${tail(got.unit)}`;
     for (const [cls, text] of [['h-sum', angle === 'rad' ? `${written}  (radians)` : written], ['h-answer', answer]]) {
       const span = document.createElement('span');
       span.className = cls;
       span.textContent = text;
       button.append(span);
     }
-    if (got.ok) button.setAttribute('aria-label', sentence(written, got.value, got.approx));
+    if (got.ok) button.setAttribute('aria-label', sentence(written, got.value, got.approx, got.unit));
     button.addEventListener('click', () => {
       if (Calc.usesAngle(sum) && settings.angle !== angle) swapAngle();
       setSum(written);
-      if (work()) announce(sentence(written, result, approx));
+      if (work()) announce(sentence(written, result, approx, unit));
       fresh = true;
       if (narrow.matches) showHistory(false);
       input.focus();
@@ -509,6 +664,7 @@ async function importSettings(list) {
     if (!got) return;
     if (got.settings) {
       settings = clean(got.settings, settings, list);
+      constants = Calc.readConstants(settings.constants);
       saveSettings();
       apply(list);
     }
@@ -598,6 +754,59 @@ function askAboutUpdates() {
   show('update-ask');
 }
 
+// ---- What's new: once after an update, the notes of the versions since the one last shown; again whenever asked
+
+let allNotes = false;
+
+function drawNotesView() {
+  $('whats-new-notes').dataset.view = allNotes ? 'all' : 'short';
+  $('whats-new-more').textContent = allNotes ? 'Show less' : 'Show every change';
+  $('whats-new-more').setAttribute('aria-expanded', String(allNotes));
+}
+
+function noteSection({ version, points, changes }) {
+  const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: className ?? '' });
+  const section = el('section', '', 'wn-version');
+  section.append(el('h3', `Version ${version}`));
+  if (points.length) {
+    const list = el('ul', '', 'wn-points');
+    list.append(...points.map(({ title, text }) => {
+      const li = el('li');
+      li.append(el('strong', title), el('span', text));
+      return li;
+    }));
+    section.append(list);
+  }
+  const full = el('ul', '', points.length ? 'wn-full' : 'wn-full wn-always');
+  full.append(...changes.map((line) => el('li', line)));
+  section.append(full);
+  return section;
+}
+
+/** Returns whether the window opened. Asked for by name, it also says when there is nothing to show. */
+async function openWhatsNew(asked) {
+  let notes = null;
+  try { notes = await window.calc.whatsNew(asked); } catch { /* nothing to show */ }
+  if (!notes || (!asked && !notes.entries.length)) return false;
+  $('whats-new-title').textContent = `What’s new in RT Calculator ${notes.version}`;
+  const entries = notes.entries.map(noteSection);
+  $('whats-new-notes').replaceChildren(...(entries.length ? entries : [Object.assign(document.createElement('p'), { textContent: 'There are no notes for this version in this copy. “Read them online” has them all.' })]));
+  $('whats-new-more').hidden = !notes.entries.some((e) => e.points.length);
+  allNotes = false;
+  drawNotesView();
+  show('whats-new');
+  $('whats-new-notes').scrollTop = 0;
+  return true;
+}
+
+function wireWhatsNew() {
+  $('whats-new-more').addEventListener('click', () => { allNotes = !allNotes; drawNotesView(); });
+  $('whats-new-online').addEventListener('click', () => window.calc.openChangelog());
+  $('whats-new-close').addEventListener('click', () => $('whats-new').close());
+  $('help-whats-new').addEventListener('click', () => openWhatsNew(true));
+  closeOnOutsideClick($('whats-new'));
+}
+
 // ---- Dialogs and the menu bar
 
 /** Open one dialog at its top, closing any other. Preferences opens on the section it was last on. */
@@ -612,7 +821,7 @@ function show(id) {
 
 // ---- Preferences: sections, all the same height, closed by a click outside (Help too)
 
-const SECTIONS = ['appearance', 'numbers', 'updates', 'file'];
+const SECTIONS = ['appearance', 'numbers', 'constants', 'updates', 'file'];
 let prefsSection = SECTIONS[0];
 
 function showSection(name, focus = false) {
@@ -720,6 +929,7 @@ function onMenu(command, value) {
   else if (command === 'large-text') $('large-text').click();
   else if (command === 'mode') setMode(value);
   else if (command === 'update-now') checkUpdates(true);
+  else if (command === 'whats-new') openWhatsNew(true);
   else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
 
@@ -738,8 +948,10 @@ async function start() {
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
     theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', historyWidth: 0,
+    unitFrom: 'km', unitTo: 'mi', constants: [],
   };
   settings = clean(was, first, list);
+  constants = Calc.readConstants(settings.constants);
   sums = saved.history;
   saveSettings();
   picker = mountPicker($('appearance-picker'), {
@@ -750,6 +962,9 @@ async function start() {
   });
 
   $('version').textContent = `Version ${saved.version}`;
+  wireUnits();
+  wireConstants();
+  wireWhatsNew();
   showSection(prefsSection);
   apply(list);
   for (const name of ['decimal', 'thousands']) {
@@ -838,7 +1053,12 @@ async function start() {
   input.focus();
   document.documentElement.dataset.ready = '1';
   // With the switch on, the app checks on its own a few seconds after it starts, and every six hours.
-  if (settings.updateCheck === undefined) askAboutUpdates();
+  const ask = () => { if (settings.updateCheck === undefined) askAboutUpdates(); };
+  // After an update the notes come first, and the question (if it was never answered) when they are closed.
+  openWhatsNew(false).then((opened) => {
+    if (opened) $('whats-new').addEventListener('close', ask, { once: true });
+    else ask();
+  });
 }
 
 start().catch((err) => { document.body.textContent = `RT Calculator could not start: ${err.message}`; });

@@ -33,12 +33,15 @@ const SCREENS = {
     'history title': '.history h2', 'history switch': '.keep', 'history sums': '.h-sum', 'history answers': '.h-answer', 'history clear': '#history-clear',
   },
   scientific: { 'scientific keys': '#sci-keys .key', 'keys beside them': '.keys.basic .key', 'the calculator list': '#mode', 'degrees': '#angle' },
+  units: { 'unit lists': '#units-bar select', 'unit words': '#units-bar label', 'swap units': '#unit-swap', 'the converted answer': '#answer' },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
   // Preferences, one screen for each section (the others are hidden while one is on show).
   prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'picker headings': '#prefs-pane-appearance .rt-sec h3', 'picker group names': '#prefs-pane-appearance .rt-group', 'picker choices': '#prefs-pane-appearance .rt-name', 'picker notes': '#prefs-pane-appearance .rt-note, #prefs-pane-appearance .rt-blurb', 'preferences close': '#prefs-close' },
   prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
   prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
+  prefsConstants: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-constants h3', 'section note': '#prefs-pane-constants .hint', 'named numbers': '#constants-list span', 'remove': '#constants-list button', 'name and number': '#prefs-pane-constants label', 'name and number boxes': '#prefs-pane-constants input', 'add': '#constant-add' },
+  whatsNew: { 'notes heading': '#whats-new h2', 'version': '#whats-new h3', 'points': '.wn-points strong, .wn-points span', 'every change': '.wn-full li', 'notes buttons': '#whats-new button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
   helpEnd: { 'help notes': '#help .hint', 'help links': '#help .help-link', 'help close': '#help-close' },
@@ -49,7 +52,26 @@ function fill(screen) {
   const $ = (id) => document.getElementById(id);
   const error = screen === 'error';
   const sci = screen === 'scientific';
-  document.documentElement.dataset.mode = sci ? 'scientific' : 'basic';
+  document.documentElement.dataset.mode = sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
+  $('units-bar').hidden = screen !== 'units';
+  const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text || '', className: className || '' });
+  if (screen === 'prefsConstants') {
+    const li = el('li');
+    li.append(el('span', 'vat = 20%'), el('button', 'Remove', 'tb-btn'));
+    $('constants-list').replaceChildren(li);
+    $('constants-none').hidden = true;
+  }
+  if (screen === 'whatsNew') {
+    const points = el('ul', '', 'wn-points');
+    const point = el('li');
+    point.append(el('strong', 'Convert units.'), el('span', 'Type 5 km in miles.'));
+    points.append(point);
+    const full = el('ul', '', 'wn-full wn-always');
+    full.append(el('li', 'Added: unit conversion.'));
+    const section = el('section', '', 'wn-version');
+    section.append(el('h3', 'Version 1.3.0'), points, full);
+    $('whats-new-notes').replaceChildren(section);
+  }
   $('sci-keys').hidden = !sci;
   $('angle').textContent = sci ? 'DEG' : '';
   $('sum').value = screen === 'start' ? '' : error ? '1 ÷ 0' : '(12.5% of 80 + 3) ÷ 39';
@@ -83,6 +105,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtcalc-looks-'));
   // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
   fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
+  // And this version's notes have been seen (test/app.e2e.cjs opens them).
+  fs.writeFileSync(path.join(profile, 'seen.json'), JSON.stringify({ version: require('../../package.json').version.split('-')[0] }));
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: require('electron'), args: [root, `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
@@ -222,8 +246,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     const bad = [];
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
-      const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs' }[screen];
-      const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file' }[screen];
+      const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs', prefsConstants: 'prefs', whatsNew: 'whats-new' }[screen];
+      const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file', prefsConstants: 'constants' }[screen];
       if (dialog) {
         await win.evaluate(([id, end, one]) => {
           const box = document.getElementById(id);

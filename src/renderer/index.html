@@ -28,6 +28,7 @@
   <select id="mode" aria-label="Calculator type">
     <option value="basic">Basic</option>
     <option value="scientific">Scientific</option>
+    <option value="units">Units</option>
   </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
@@ -52,6 +53,12 @@
       <p class="status"><span id="angle"></span><span id="memory"></span><span id="said" role="status"></span></p>
     </section>
     <div class="sidebar keypad">
+      <div class="units" id="units-bar" role="group" aria-label="Unit conversion" hidden>
+        <label>Kind <select id="unit-kind"></select></label>
+        <label>From <select id="unit-from"></select></label>
+        <button type="button" class="tb-btn" id="unit-swap" aria-label="Swap the two units" title="Swap the two units">⇄</button>
+        <label>To <select id="unit-to"></select></label>
+      </div>
       <div class="actions">
         <button type="button" class="tb-btn" id="functions-toggle" aria-controls="sci-keys" aria-expanded="false">Functions</button>
       </div>
@@ -129,6 +136,7 @@
     <div class="prefs-nav" id="prefs-nav" role="tablist" aria-label="Preferences sections" aria-orientation="vertical">
       <button type="button" role="tab" id="prefs-tab-appearance" aria-controls="prefs-pane-appearance">Appearance</button>
       <button type="button" role="tab" id="prefs-tab-numbers" aria-controls="prefs-pane-numbers">Numbers</button>
+      <button type="button" role="tab" id="prefs-tab-constants" aria-controls="prefs-pane-constants">My numbers</button>
       <button type="button" role="tab" id="prefs-tab-updates" aria-controls="prefs-pane-updates">Updates</button>
       <button type="button" role="tab" id="prefs-tab-file" aria-controls="prefs-pane-file">Settings file</button>
     </div>
@@ -155,6 +163,19 @@
             <option value="mark">Comma (1,000)</option>
             <option value="space">Space (1 000)</option>
           </select>
+        </div>
+      </section>
+      <section class="prefs-pane" id="prefs-pane-constants" role="tabpanel" aria-labelledby="prefs-tab-constants" hidden>
+        <h3>My numbers</h3>
+        <p class="hint">Name a number you use often, such as a tax rate, then type the name in a sum: with vat = 20%, <b>200 + vat</b> is 240. They are kept on this computer.</p>
+        <ul id="constants-list"></ul>
+        <p class="note-line" id="constants-none">None yet.</p>
+        <div class="fields">
+          <label for="constant-name">Name</label> <input type="text" id="constant-name" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="30">
+          <label for="constant-value">Number</label> <input type="text" id="constant-value" spellcheck="false" autocomplete="off" maxlength="200">
+        </div>
+        <div class="actions">
+          <button type="button" class="tb-btn" id="constant-add">Add</button>
         </div>
       </section>
       <section class="prefs-pane" id="prefs-pane-updates" role="tabpanel" aria-labelledby="prefs-tab-updates" hidden>
@@ -194,6 +215,17 @@
     <button type="button" class="tb-btn" id="update-later">Ask me next time</button>
   </div>
 </dialog>
+<dialog class="shortcuts whats-new" id="whats-new" aria-labelledby="whats-new-title">
+  <div class="wn-head">
+    <h2 id="whats-new-title">What’s new</h2>
+  </div>
+  <div class="wn-body" id="whats-new-notes" tabindex="0" autofocus></div>
+  <div class="wn-foot">
+    <button type="button" class="tb-btn" id="whats-new-more" aria-controls="whats-new-notes">Show every change</button>
+    <button type="button" class="tb-btn" id="whats-new-online">Read them online</button>
+    <button type="button" class="tb-btn tb-primary" id="whats-new-close">Close</button>
+  </div>
+</dialog>
 <dialog class="shortcuts help" id="help" aria-labelledby="help-title">
   <div class="help-head">
     <h2 id="help-title" tabindex="-1" autofocus>Help Center</h2>
@@ -208,12 +240,14 @@
       <button type="button" role="tab" id="help-tab-keys" aria-controls="help-pane-keys">Keys</button>
       <button type="button" role="tab" id="help-tab-percent" aria-controls="help-pane-percent">Percent</button>
       <button type="button" role="tab" id="help-tab-scientific" aria-controls="help-pane-scientific">Scientific</button>
+      <button type="button" role="tab" id="help-tab-units" aria-controls="help-pane-units">Unit conversion</button>
+      <button type="button" role="tab" id="help-tab-numbers" aria-controls="help-pane-numbers">My numbers</button>
       <button type="button" role="tab" id="help-tab-history" aria-controls="help-pane-history">History and memory</button>
       <button type="button" role="tab" id="help-tab-looks" aria-controls="help-pane-looks">Themes and settings</button>
       <button type="button" role="tab" id="help-tab-updates" aria-controls="help-pane-updates">Updates</button>
       <button type="button" role="tab" id="help-tab-privacy" aria-controls="help-pane-privacy">Your sums and your privacy</button>
     </div>
-    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
+    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
     <div class="help-page" id="help-page">
       <section class="help-pane" id="help-pane-home" role="tabpanel" aria-labelledby="help-tab-home">
         <h3>New here?</h3>
@@ -222,6 +256,7 @@
           <button type="button" class="tb-btn" data-go="start">Getting started</button>
           <button type="button" class="tb-btn" data-go="keys">Keys</button>
           <button type="button" class="tb-btn" data-go="scientific">Scientific</button>
+          <button type="button" class="tb-btn" data-go="units">Unit conversion</button>
           <button type="button" class="tb-btn" data-go="history">History and memory</button>
         </div>
         <h4>Common questions</h4>
@@ -235,7 +270,7 @@
       <section class="help-pane" id="help-pane-start" role="tabpanel" aria-labelledby="help-tab-start" hidden>
         <h3>Getting started</h3>
         <p class="hint">Type a whole sum, like <b>12.5% of 80 + 3</b>, or paste one. Press Enter or = and the answer is under it. Esc clears.</p>
-        <p class="hint">The list at the top left chooses the calculator: <b>Basic</b> or <b>Scientific</b>.</p>
+        <p class="hint">The list at the top left chooses the calculator: <b>Basic</b>, <b>Scientific</b> or <b>Units</b>.</p>
         <p class="hint"><b>Copy answer</b> and <b>Copy sum</b> are at the top. In a narrow window they are one <b>Copy</b> button.</p>
         <p class="hint"><b>History</b> shows or hides the sums you have done. <b>Theme</b> changes the colours and the look.</p>
       </section>
@@ -282,6 +317,18 @@
         </dl>
         <p class="hint">An answer that can’t be written exactly is marked ≈.</p>
       </section>
+      <section class="help-pane" id="help-pane-units" role="tabpanel" aria-labelledby="help-tab-units" hidden>
+        <h3>Unit conversion</h3>
+        <p class="hint">Type it in any calculator: <b>5 km in miles</b>, <b>100 °F in °C</b>, <b>(2 + 3) ft to m</b>. Or choose <b>Units</b> in the list at the top left, pick the two units, type the number and press Enter.</p>
+        <p class="hint">Length, weight, volume, temperature, area, speed, time, data size, energy and pressure.</p>
+        <p class="hint">Gallons, pints and fluid ounces are the US ones; write <b>imp gal</b> for the imperial gallon. A ton is the US ton; <b>t</b> is the tonne. <b>kB</b> is 1000 bytes and <b>KiB</b> is 1024; a small b is a bit (<b>Mb</b>). A year is 365.25 days.</p>
+        <p class="hint">The factors are the official definitions (NIST SP 811 and Handbook 44, the SI Brochure), so a conversion is exact and only the digits shown are rounded.</p>
+      </section>
+      <section class="help-pane" id="help-pane-numbers" role="tabpanel" aria-labelledby="help-tab-numbers" hidden>
+        <h3>My numbers</h3>
+        <p class="hint">In Preferences, under <b>My numbers</b>, give a number a name, such as <b>vat</b> = 20% or <b>rent</b> = 1200. Then type the name in a sum: <b>200 + vat</b>, <b>rent × 12</b>.</p>
+        <p class="hint">History keeps the number itself, so an old sum stays true after you change it.</p>
+      </section>
       <section class="help-pane" id="help-pane-history" role="tabpanel" aria-labelledby="help-tab-history" hidden>
         <h3>History and memory</h3>
         <p class="hint">Each sum you work out is listed in History. Click one to bring it back. <b>Clear history</b> empties the list, and unticking <b>Keep history</b> stops new sums being saved.</p>
@@ -310,10 +357,12 @@
   </div>
   <div class="help-foot">
     <p class="hint" id="version"></p>
+    <button type="button" class="tb-btn" id="help-whats-new">What’s new</button>
   </div>
 </dialog>
 <script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>
 <script src="../../node_modules/decimal.js/decimal.js"></script>
+<script src="units.js"></script>
 <script src="engine.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>
