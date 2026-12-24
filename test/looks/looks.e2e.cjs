@@ -120,7 +120,7 @@ async function fill(screen) {
       $(id).dispatchEvent(new Event('input'));
     }
     $('money-said').textContent = 'Copied the figure.';
-    $('money').scrollTop = screen === 'moneyTable' ? $('money').scrollHeight : 0;
+    for (const part of [$('money'), document.querySelector('.money-results')]) part.scrollTop = screen === 'moneyTable' ? part.scrollHeight : 0;
     document.activeElement?.blur();
     return;
   }
