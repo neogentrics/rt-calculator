@@ -12,13 +12,19 @@
   class Wrong extends Error {}
   const fail = (why) => { throw new Wrong(why); };
 
+  /** A whole number written with thousands marks, as the sums on the other screens read it: 1,250 or 12,000.5. */
+  const groupedBy = (how) => {
+    const mark = how.decimal === ',' ? '.' : ',';
+    return { mark, pattern: new RegExp(`^[-−]?[1-9]\\d{0,2}(\\${mark}\\d{3})+(\\${how.decimal}\\d*)?$`) };
+  };
+
   /** One number as written with the person's marks, or an error naming it. */
   function number(token, how) {
     let text = token.replace(/^−/, '-');
-    if (how.group && !/\s/.test(how.group) && text.includes(how.group)) {
-      const groups = new RegExp(`^-?\\d{1,3}(\\${how.group}\\d{3})+(\\${how.decimal}\\d+)?$`);
-      if (!groups.test(text)) fail(`“${token}” can’t be read as one number.`);
-      text = text.split(how.group).join('');
+    const { mark, pattern } = groupedBy(how);
+    if (text.includes(mark)) {
+      if (!pattern.test(text)) fail(`“${token}” can’t be read as one number.`);
+      text = text.split(mark).join('');
     }
     if (how.decimal === ',') text = text.replace(',', '.');
     if (!/^-?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(text) || text.length > 40) fail(`“${token.slice(0, 30)}” is not a number.`);
@@ -27,12 +33,22 @@
     return value;
   }
 
-  /** The numbers in a piece of text. A comma separates them unless it is the decimal mark or the thousands mark. */
-  function numbers(text, how) {
+  /**
+   * The numbers in a piece of text. A comma separates them unless it is the decimal mark or the thousands mark. A
+   * piece such as 1,250 standing among others (a column from a spreadsheet) is one number; `seen.joined` keeps one
+   * of those so the screen can say how it was read.
+   */
+  function numbers(text, how, seen) {
     const comma = how.decimal === ',' || how.group === ',';          // the comma is part of a number
     // Thousands written with a thin space, as the app itself writes them, are one number.
-    const joined = /\s/.test(how.group) ? text.replace(/(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, '') : text;
-    return joined.split(comma ? /[\s;]+/ : /[\s,;]+/).map((t) => (comma ? t.replace(/,$/, '') : t)).filter(Boolean).map((t) => number(t, how));
+    const whole = /\s/.test(how.group) ? text.replace(/(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, '') : text;
+    const pieces = whole.split(/[\s;]+/).map((t) => t.replace(/,$/, '')).filter(Boolean);
+    const { pattern } = groupedBy(how);
+    const tokens = comma ? pieces : pieces.flatMap((piece) => {
+      if (pieces.length > 1 && pattern.test(piece)) { seen.joined ||= piece; return [piece]; }
+      return piece.split(',').filter(Boolean);
+    });
+    return tokens.map((t) => number(t, how));
   }
 
   function show(value, how) {
@@ -109,23 +125,25 @@
     const typed = String(text ?? '').trim();
     if (!typed) return { ok: false, empty: true };
     if (typed.length > MAX_TEXT) return { ok: false, error: 'That list is too long for this screen.' };
+    const seen = {};
+    const said = (got) => (seen.joined ? { ...got, notes: [`“${seen.joined}” was read as one number. To keep numbers apart, put a space after each comma.`, ...got.notes] } : got);
     try {
       if (kind === 'pairs') {
         const rows = [];
         for (const [i, line] of typed.split(/\r?\n/).entries()) {
           if (!line.trim()) continue;
-          const row = numbers(line, how);
+          const row = numbers(line, how, seen);
           if (row.length !== 2) fail(`Line ${i + 1} needs two numbers, x then y.`);
           rows.push(row);
           if (rows.length > MOST) fail('That list is too long for this screen.');
         }
         const want = String(at).trim();
-        return { ok: true, count: rows.length, ...pairs(rows, want ? number(want, how) : null, how) };
+        return said({ ok: true, count: rows.length, ...pairs(rows, want ? number(want, how) : null, how) });
       }
-      const values = numbers(typed, how);
+      const values = numbers(typed, how, seen);
       if (!values.length) return { ok: false, empty: true };
       if (values.length > MOST) fail('That list is too long for this screen.');
-      return { ok: true, count: values.length, ...list(values, how) };
+      return said({ ok: true, count: values.length, ...list(values, how) });
     } catch (err) {
       if (err instanceof Wrong) return { ok: false, error: err.message };
       throw err;

@@ -97,7 +97,7 @@ async function fill(screen) {
     $('mode').value = screen;
     $('mode').dispatchEvent(new Event('change'));
     document.documentElement.dataset.mode = screen;
-    $(`${screen}-input`).value = screen === 'programmer' ? '0xFF + 1' : '2 4 4 4 5 5 7 9';
+    $(`${screen}-input`).value = screen === 'programmer' ? '0xFF / 2' : '2 4 4 4 5 5 7 9';
     $(`${screen}-input`).dispatchEvent(new Event('input'));
     await new Promise((done) => setTimeout(done, 400));
     document.activeElement?.blur();

@@ -33,6 +33,13 @@ test('the number style decides what separates numbers', () => {
   assert.equal(Object.fromEntries(Statistics.run('1,000, 2,000 500', { how: grouped }).lines).Sum, '3,500');
   assert.match(Statistics.run('1,00 2', { how: grouped }).error, /one number/);
   assert.match(Statistics.run('4 five', { how }).error, /not a number/);
+  // With no thousands mark chosen, a column copied from a spreadsheet is still read as thousands, and it says so.
+  const column = Statistics.run('1,250\n900\n2,000.5', { how });
+  assert.equal(Object.fromEntries(column.lines).Sum, '4150.5');
+  assert.match(column.notes[0], /“1,250” was read as one number/);
+  assert.equal(Object.fromEntries(Statistics.run('2,4,4,5', { how }).lines).Count, '4');
+  assert.equal(Object.fromEntries(Statistics.run('2, 4, 4', { how }).lines).Count, '3');
+  assert.equal(Object.fromEntries(Statistics.run('1.000 5', { how: Calc.style({ decimal: 'comma' }) }).lines).Sum, '1005');
   const spaced = Calc.style({ thousands: 'space' });
   assert.equal(Object.fromEntries(Statistics.run(`1${spaced.group}000 2`, { how: spaced }).lines).Count, '2');
   assert.equal(Statistics.run('  ', { how }).empty, true);
