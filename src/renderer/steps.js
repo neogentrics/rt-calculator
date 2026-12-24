@@ -544,12 +544,15 @@
     }
     return [out, rest];
   }
-  /** p ± q√r written out. */
+  /** p ± q√r written out, over one bottom number: (−1 + √3)/2. */
   function writeRoot(p, q, r, plus, w) {
     if (r === 1n) return w.num(plus ? p.add(q) : p.sub(q));
-    const root = [...(same(q, ONE) ? [] : w.plain(q)), { root: [String(r)] }];
-    if (sign(p) === 0) return plus ? root : [MINUS, ...root];
-    return [...w.num(p), plus ? ' + ' : ` ${MINUS} `, ...root];
+    const bottom = lcm(p.d, q.d);
+    const whole = top(p) * (bottom / p.d);
+    const times_ = top(q) * (bottom / q.d);
+    const root = [...(times_ === 1n ? [] : [String(times_)]), { root: [String(r)] }];
+    const over = whole === 0n ? (plus ? root : [MINUS, ...root]) : [...w.num(F(whole)), plus ? ' + ' : ` ${MINUS} `, ...root];
+    return bottom === 1n ? over : [{ frac: [over, [String(bottom)]] }];
   }
   const approximate = (p, q, r, plus, how) => {
     const n = (f) => Number(top(f)) / Number(f.d);
@@ -591,6 +594,10 @@
       steps.push({ title: 'Read off a, b and c', why: 'They are the numbers in ax² + bx + c = 0.', detail: [], line: [`a = ${toText(w.num(a))},  b = ${toText(w.num(b))},  c = ${toText(w.num(c))}`] });
       steps.push({ title: 'Work out b² − 4ac', why: 'It says how many solutions there are: two if it is above zero, one if it is zero, none if it is below.', detail: [[...w.inside(b), { sup: ['2'] }, ` ${MINUS} 4 × `, ...w.inside(a), ' × ', ...w.inside(c), ` = ${D < 0n ? MINUS : ''}${D < 0n ? -D : D}`]], line: null });
       if (D >= 0n) steps.push({ title: 'Use the quadratic formula', why: 'x = (−b ± √(b² − 4ac)) ÷ 2a solves every quadratic.', detail: [], line: ['x = ', { frac: [[...w.num(b.neg()), ' ± ', { root: [String(D)] }], w.num(twoA)] }] });
+      if (D > 0n && root === null) {
+        const [outer, rest] = surd(D);
+        if (outer > 1n) steps.push({ title: 'Simplify the square root', why: `${D} is ${outer * outer} × ${rest}, and the square root of ${outer * outer} is ${outer}.`, detail: [], line: [{ root: [String(D)] }, ' = ', String(outer), { root: [String(rest)] }] });
+      }
     }
     if (use === 'square') {
       const half = b.div(twoA);

@@ -87,6 +87,9 @@ test('a quadratic by factoring, by the formula and by completing the square', ()
   assert.ok(titles(formula).includes('Use the quadratic formula'));
   assert.match(formula.note, /−0\.4142135624.*2\.414213562/);
   assert.equal(answer(solve('x² + 4x + 1 = 0', { method: 'square' })), 'x = −2 − √3, x = −2 + √3');
+  const halves = solve('2x² + 2x − 1 = 0');
+  assert.equal(answer(halves), 'x = (−1 − √3)/2, x = (−1 + √3)/2');
+  assert.ok(lines(halves).includes('√12 = 2√3'));
   assert.ok(lines(solve('x² + 4x + 1 = 0', { method: 'square' })).includes('(x + 2)² = 3'));
   assert.equal(answer(solve('x² + 1 = 0')), 'No real solutions');
   assert.equal(answer(solve('x² − 4x + 4 = 0')), 'x = 2');
