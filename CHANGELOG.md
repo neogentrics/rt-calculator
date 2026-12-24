@@ -4,6 +4,17 @@
 
 Nothing yet.
 
+## [1.11.0] - 2026-12-23
+
+### In short
+
+- **Dates:** the time between two dates, with working days, or the date so long before or after another.
+- **Ctrl+1 to Ctrl+9** change the calculator type.
+
+### Changes
+
+- Added: Dates in the list at the top left and in the View menu, and a key for each type.
+
 ## [1.10.0] - 2026-12-23
 
 ### In short

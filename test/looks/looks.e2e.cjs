@@ -52,6 +52,7 @@ const SCREENS = {
   moneyTaxEnd: { 'tax saved': '#money-saved label, #money-saved input, #money-saved button', 'tax notes': '#money-notes p', 'tax table': '#money-table-title, #money-table th, #money-table td' },
   programmer: { 'programmer boxes': '#programmer label, #programmer input, #programmer select', 'programmer hint': '#programmer-hint', 'programmer figures': '#programmer-lines dt, #programmer-lines dd', 'programmer notes': '#programmer-notes p', 'programmer toolbar': '.toolbar button' },
   statistics: { 'statistics boxes': '#statistics label:not([hidden]), #statistics-input, #statistics-kind', 'statistics hint': '#statistics-hint', 'statistics figures': '#statistics-lines dt, #statistics-lines dd', 'statistics notes': '#statistics-notes p' },
+  dates: { 'date boxes': '#dates label:not([hidden] *), #dates input:not([hidden] *), #dates select:not([hidden] *)', 'date hint': '#dates-hint', 'date figures': '#dates-lines dt, #dates-lines dd', 'date notes': '#dates-notes p' },
   moneyCurrency: { 'currency text': '#money-rates-text', 'currency buttons': '#money-rates button:not([hidden])', 'currency boxes': '.money-fields label, .money-fields input, .money-fields select', 'currency toolbar': '.toolbar button' },
   graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
@@ -93,6 +94,19 @@ async function fill(screen) {
     return;
   }
   if ($('mode').value === 'steps') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
+  if (screen === 'dates') {
+    $('mode').value = 'dates';
+    $('mode').dispatchEvent(new Event('change'));
+    document.documentElement.dataset.mode = 'dates';
+    for (const [id, value] of [['dates-from', '2026-12-23'], ['dates-to', '2027-12-31']]) {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event('input'));
+    }
+    await new Promise((done) => setTimeout(done, 400));
+    document.activeElement?.blur();
+    return;
+  }
+  if ($('mode').value === 'dates') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   if (screen === 'programmer' || screen === 'statistics') {
     $('mode').value = screen;
     $('mode').dispatchEvent(new Event('change'));
@@ -279,7 +293,11 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
         const need = 4.5 + margin;     // large text too: the roadmap asks 4.7:1 or more of every screen
         // Where the words (or the icon) are: the boxes of their text, not the whole control, which can hold a menu or a rim.
         const boxes = [];
-        if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
+        if (el.matches('input[type="date"]')) {
+          // The date as written: the calendar button at its end is a picture, not words behind the words.
+          const b = el.getBoundingClientRect();
+          boxes.push(new DOMRect(b.left + 4, b.top + 4, b.width - 36, b.height - 8));
+        } else if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
         else if (el.matches('textarea')) {
           // Where its words are: inside the border and padding. The resize grip in the corner is not behind any of them.
           const b = el.getBoundingClientRect();

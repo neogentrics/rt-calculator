@@ -1160,6 +1160,27 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.selectOption('#mode', 'basic');
   });
 
+  await step('dates: worked as chosen, kept after closing, and Ctrl+number changes the type', async () => {
+    await win.selectOption('#mode', 'dates');
+    await win.fill('#dates-from', '2026-12-23');
+    await win.fill('#dates-to', '2027-12-31');
+    await win.waitForFunction(() => /Days373/.test(document.getElementById('dates-lines').textContent) && /1 year, 8 days/.test(document.getElementById('dates-lines').textContent));
+    await win.click('#copy-answer');
+    await win.waitForFunction(() => /Copied/.test(document.getElementById('dates-said').textContent));
+    assert.equal(await app.evaluate(({ clipboard }) => clipboard.readText()), '373');
+    await win.selectOption('#dates-kind', 'add');
+    await win.fill('#dates-days', '90');
+    await win.waitForFunction(() => /Tuesday, 23 March 2027/.test(document.getElementById('dates-lines').textContent));
+    await app.close();
+    await launch();
+    assert.equal(await win.inputValue('#dates-from'), '2026-12-23');
+    assert.equal(await win.inputValue('#dates-days'), '90');
+    // The menu holds the keys: the ninth type is Dates, the first Basic.
+    const keys = await app.evaluate(({ Menu }) => ['mode:basic', 'mode:dates'].map((id) => Menu.getApplicationMenu().getMenuItemById(id).accelerator));
+    assert.deepEqual(keys, ['CmdOrCtrl+1', 'CmdOrCtrl+9']);
+    await win.selectOption('#mode', 'basic');
+  });
+
   await step('nothing gets out: a server on this computer hears nothing', async () => {
     let heard = 0;
     const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });

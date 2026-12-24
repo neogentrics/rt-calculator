@@ -1,5 +1,5 @@
-// The programmer and statistics screens: something typed on one side, what it comes to on the other, worked out as it
-// is typed. The arithmetic is programmer.js and statistics.js. What is typed is kept, so closing loses nothing.
+// The programmer, statistics and dates screens: something typed on one side, what it comes to on the other, worked out as it
+// is typed. The arithmetic is programmer.js, statistics.js and dates.js. What is typed is kept, so closing loses nothing.
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text }, attrs);
 
@@ -69,6 +69,26 @@ export function createProgrammerView({ onChange }) {
     fields: [['text', 'programmer-input', ''], ['width', 'programmer-width', '32'], ['signed', 'programmer-signed', 'yes']],
     asked: () => 'Type a whole number or a sum.',
     work: (state) => Programmer.run(state.text, { width: Number(state.width), signed: state.signed !== 'no' }),
+  });
+}
+
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+export function createDatesView({ onChange }) {
+  return page('dates', {
+    onChange,
+    fields: [['kind', 'dates-kind', 'between'], ['from', 'dates-from', ''], ['to', 'dates-to', ''], ['count', 'dates-count', 'no'], ['way', 'dates-way', 'add'],
+      ['years', 'dates-years', ''], ['months', 'dates-months', ''], ['weeks', 'dates-weeks', ''], ['days', 'dates-days', '']],
+    asked: (state) => (state.kind === 'add' ? 'Choose a starting date.' : 'Choose the second date.'),
+    after: (state) => {
+      $('dates-between-part').hidden = state.kind === 'add';
+      $('dates-add-part').hidden = state.kind !== 'add';
+      $('dates-from-label').textContent = state.kind === 'add' ? 'Starting date' : 'First date';
+    },
+    work: (state) => Dates.run(state, today()),
   });
 }
 
