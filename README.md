@@ -26,7 +26,7 @@ of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Aut
 
 **Windows:** Windows 10 version 22H2 (build 19045) or later, 64-bit. Windows Server is not supported.
 
-Get it from the [releases page](https://github.com/neogentrics/rt-calculator/releases). Each release has files for Windows, Mac and Linux.
+Get it from the [releases page](https://github.com/neogentrics/rt-calculator/releases). Each release has files for Windows, Mac and Linux; the Mac files can appear a few hours after the others.
 
 | File | What it is |
 |---|---|

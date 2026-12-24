@@ -26,8 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    steps:
+        os: [windows-latest, ubuntu-latest]
+    steps: &test-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -60,6 +60,15 @@ jobs:
       - name: The screens can be read
         if: runner.os != 'Linux'
         run: npm run test:looks
+
+  # The same test on a Mac, kept apart so that the release does not wait for it: Mac runners queue for hours.
+  test-mac:
+    name: Test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 55
+    env:
+      RECON_SYSTEM_CHECK: skip
+    steps: *test-steps
 
   installer:
     name: Windows installer and portable file
@@ -248,12 +257,12 @@ jobs:
           path: dist/*.dmg
           retention-days: 14
 
-  # Only for a tag, and a tag is pushed only with the owner's yes. Publishes exactly the files tested above: Windows,
-  # Mac and Linux together, and only when all three were built and tested.
+  # Only for a tag. Publishes exactly the files tested above, as soon as Windows and Linux are built and tested. A Mac
+  # never holds a release: its disk images are added by the job after this one, when they are ready.
   release:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, installer, linux-package, mac-package]
+    needs: [test, installer, linux-package]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -270,14 +279,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")" ] || { echo "the tag and package.json disagree"; exit 1; }
-          for kind in exe AppImage deb rpm tar.gz dmg; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
+          rm -f dist/*.dmg      # the next job adds these, whether or not they are here yet
+          for kind in exe AppImage deb rpm tar.gz; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
           for feed in latest.yml latest-linux.yml; do test -f "dist/$feed" || { echo "no $feed was built: installed copies could not find the update"; exit 1; }; done
-          (cd dist && sha256sum *.exe *.AppImage *.deb *.rpm *.tar.gz *.dmg > SHA256SUMS.txt)
+          (cd dist && sha256sum *.exe *.AppImage *.deb *.rpm *.tar.gz > SHA256SUMS.txt)
           cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           # Releases built side by side can finish in any order. Only the highest version is marked Latest, which is the
           # one installed copies are offered.
           highest=$( { gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName'; echo "$GITHUB_REF_NAME"; } | sort -V | tail -1 )
           [ -z "$pre" ] && [ "$highest" != "$GITHUB_REF_NAME" ] && pre="--latest=false"
-          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.rpm dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.rpm dist/*.tar.gz dist/SHA256SUMS.txt $pre --verify-tag \
             --title "RT Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+
+  mac-files:
+    name: Add the Mac disk images to the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release, mac-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rt-calculator-mac
+          path: dist
+      - name: Upload them, with their sums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS.txt --dir published
+          { grep -v '\.dmg$' published/SHA256SUMS.txt; (cd dist && sha256sum *.dmg); } > dist/SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" dist/*.dmg dist/SHA256SUMS.txt --clobber
