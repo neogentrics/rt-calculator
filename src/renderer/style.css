@@ -302,8 +302,8 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 :root[data-mode="money"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 .money { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; background: var(--sidebar-fill); }
 .money-form, .money-results { box-sizing: border-box; padding: 14px 18px; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; }
-.money-form { flex: 1 1 20em; max-width: 30em; }
-.money-results { flex: 2 1 22em; max-width: 46em; }
+.money-form { flex: 1 1 17em; max-width: 30em; }
+.money-results { flex: 2 1 22em; max-width: 46em; padding-inline: 12px; }
 .money p { margin: 0; }
 .money-tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .money-tool select { min-width: 0; max-width: 100%; }
@@ -325,8 +325,8 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 #money-table-part h2 { margin: 14px 0 6px; font-size: 1em; }
 #money-table-part .actions { margin-bottom: 6px; }
 .money-scroll { overflow: auto; max-height: 26em; border: 1px solid var(--rule); border-radius: 6px; }
-#money-table { width: 100%; border-collapse: collapse; font-family: var(--font-reading, var(--font-mono)); font-size: .9em; }
-#money-table th, #money-table td { padding: 3px 8px; text-align: right; white-space: nowrap; font-weight: 400; border-bottom: 1px solid var(--rule); }
+#money-table { width: 100%; border-collapse: collapse; font-family: var(--font-reading, var(--font-mono)); font-size: .85em; }
+#money-table th, #money-table td { padding: 3px 6px; text-align: right; white-space: nowrap; font-weight: 400; border-bottom: 1px solid var(--rule); }
 #money-table thead th { position: sticky; top: 0; background: var(--page); font-weight: 700; }
 #money-table tr > :first-child { text-align: left; }
 

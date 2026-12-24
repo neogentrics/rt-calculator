@@ -890,6 +890,11 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.match(await win.textContent('#money-wait'), /Amount borrowed: /);
     assert.equal(await win.getAttribute('#money-amount', 'aria-invalid'), 'true');
     await win.fill('#money-amount', '200000');
+    // At the size the window first opens at, every column of the table shows without scrolling sideways.
+    await win.setViewportSize({ width: 820, height: 660 });
+    const cut = await win.$eval('.money-scroll', (el) => el.scrollWidth - el.clientWidth);
+    assert.ok(cut <= 1, `the table is cut off by ${cut}px`);
+    await win.setViewportSize({ width: 760, height: 720 });
   });
 
   await step('the money screen keeps what was typed and the rounding rule after closing, and follows the number marks', async () => {
