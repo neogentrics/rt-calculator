@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('calc', {
   openDownloadPage: (version) => ipcRenderer.invoke('open-download-page', String(version)),
   whatsNew: (asked) => ipcRenderer.invoke('whats-new', asked === true),
   openChangelog: () => ipcRenderer.invoke('open-changelog'),
+  openSupport: () => ipcRenderer.invoke('open-support'),
   onMenu: (run) => ipcRenderer.on('menu', (event, command, value) => run(command, value)),
 });
 

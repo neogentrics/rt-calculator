@@ -955,6 +955,7 @@ function show(id) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   $('prefs-said').textContent = '';
   $('prefs-discard').hidden = true;
+  $('about-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
   if (id === 'help') { $('help-search').value = ''; searchHelp(); showTopic('home'); }
@@ -1070,6 +1071,7 @@ function onMenu(command, value) {
   else if (command === 'theme-family') choose({ theme: lists.themes.families.find((f) => f.id === value)?.light ?? settings.theme });
   else if (command === 'preferences') show('prefs');
   else if (command === 'help') show('help');
+  else if (command === 'about') show('about');
   else if (command === 'history') $('history-toggle').click();
   else if (command === 'large-text') $('large-text').click();
   else if (command === 'mode') setMode(value);
@@ -1106,6 +1108,7 @@ async function start() {
   });
 
   $('version').textContent = `Version ${saved.version}`;
+  $('about-version').textContent = `RT Calculator ${saved.version}`;
   wireUnits();
   wireConstants();
   wireWhatsNew();
@@ -1211,6 +1214,11 @@ async function start() {
   $('prefs-nav').addEventListener('keydown', onSectionKey);
   closeOnOutsideClick($('prefs'), closePrefs);
   closeOnOutsideClick($('help'));
+  closeOnOutsideClick($('about'));
+  $('about-close').addEventListener('click', () => $('about').close());
+  $('about-support').addEventListener('click', async () => {
+    if (!await window.calc.openSupport()) $('about-said').textContent = 'Your browser could not be opened. The address is patreon.com/ReconTowersSoftware.';
+  });
   restoreSession(saved.session);
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
