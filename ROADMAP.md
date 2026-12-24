@@ -33,6 +33,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.4.0 (23 December 2026):** the *Money* row: loans with a schedule and extra payments, savings, percent change, discount, tip, sales tax, splitting a bill, unit price, and the rounding rule; the shared What's new window; see `docs/releases/v1.4.0.md`. Graphs are next.
 
+**Release 1.5.0 (23 December 2026):** the *Graphs* row: up to six formulas in x, move, zoom, fit and trace, zero crossings, high and low points, crossings, a description in words, and the picture copied or saved; see `docs/releases/v1.5.0.md`. The first step-by-step release is next.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
@@ -40,7 +42,7 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 | [v1.0](#v10--the-plain-calculator-finished) | The plain calculator, finished on all three systems | Planned |
 | [v1.1](#v11--scientific-and-units) | Scientific, and units | Released as 1.2.0 and 1.3.0 |
 | [v1.2](#v12--money) | Money: loans, savings, percentages | Released as 1.4.0 |
-| [v1.3](#v13--graphs) | Graphs | Planned |
+| [v1.3](#v13--graphs) | Graphs | Released as 1.5.0 |
 | [v1.4](#v14--steps-one) | Show the work, part one: sums, fractions, equations | Planned, 🛡️ |
 | [v1.5](#v15--steps-two) | Show the work, part two: algebra and calculus | Planned, 🛡️ |
 | [v1.6](#v16--currency-rates) | Currency rates (the one online feature, off until you turn it on) | Planned |
