@@ -293,7 +293,11 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
         const need = 4.5 + margin;     // large text too: the roadmap asks 4.7:1 or more of every screen
         // Where the words (or the icon) are: the boxes of their text, not the whole control, which can hold a menu or a rim.
         const boxes = [];
-        if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
+        if (el.matches('input[type="date"]')) {
+          // The date as written: the calendar button at its end is a picture, not words behind the words.
+          const b = el.getBoundingClientRect();
+          boxes.push(new DOMRect(b.left + 4, b.top + 4, b.width - 36, b.height - 8));
+        } else if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
         else if (el.matches('textarea')) {
           // Where its words are: inside the border and padding. The resize grip in the corner is not behind any of them.
           const b = el.getBoundingClientRect();
