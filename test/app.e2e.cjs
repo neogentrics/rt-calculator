@@ -827,6 +827,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.match(await win.textContent('#prefs-said'), /unit/);
     assert.equal(await win.locator('#constants-list li').count(), 1);
     await win.click('#prefs-close');
+    await win.click('#prefs-throw');                  // what could not be added is still typed, so closing asks
     await clear();
     await type('200 + vat=');
     assert.equal(await answer(), '240');
