@@ -7,7 +7,7 @@
 // (updates.allowRequest and updates.RESOLVER_RULES) and still refuse everything a page asks for.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -128,6 +128,27 @@ async function saveTable(event, name, text) {
   }
 }
 
+/** The graph's picture as the page drew it; anything that is not a PNG is refused. */
+function pictureBytes(url) {
+  const found = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(url));
+  if (!found || found[1].length > 20e6) throw new Error('That is not a picture.');
+  return Buffer.from(found[1], 'base64');
+}
+
+/** Save a graph as a PNG where the person says. */
+async function savePicture(event, url) {
+  const bytes = pictureBytes(url);
+  const from = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Save the graph', defaultPath: 'graph.png', filters: [{ name: 'PNG picture', extensions: ['png'] }] });
+  if (canceled || !filePath) return null;
+  try {
+    fs.writeFileSync(filePath, bytes);
+    return { message: 'The picture is saved.' };
+  } catch (err) {
+    return { message: `The picture could not be saved there: ${err.message}` };
+  }
+}
+
 function open() {
   // From 1.1.0 the app is called RT Calculator: bring its history and settings over from the Recon Calculator folder, once.
   // The old folder is only read. A file that could not be copied is read from there for this session.
@@ -166,6 +187,8 @@ function open() {
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
   ipcMain.handle('save-table', saveTable);
+  ipcMain.handle('save-picture', savePicture);
+  ipcMain.handle('copy-picture', (event, url) => clipboard.write([new ClipboardItem({ 'image/png': new Blob([pictureBytes(url)], { type: 'image/png' }) })]));
   ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));
   ipcMain.handle('open-changelog', () => shell.openExternal(whatsNew.PAGE).then(() => true, () => false));
   // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in

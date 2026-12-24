@@ -4,6 +4,20 @@
 
 Nothing yet.
 
+## [1.5.0] - 2026-12-23
+
+### In short
+
+- **Graphs.** Choose Graph in the list at the top and type a formula with x, such as x² − 4.
+- **Read the curve.** Where it crosses zero, its high and low points, where two curves cross, and what it does in words.
+- **Keep the picture.** Copy it, or save it as a PNG.
+
+### Changes
+
+- Added: a **Graph** screen with up to six curves, each with its own colour and kind of line; drag and wheel or the keyboard to move and zoom; **Fit height**; **Trace**; a list of points; a description in words; radians or degrees; your own named numbers in formulas.
+- Added: **Copy picture**, **Copy points** and **Save picture**.
+- Added: your formulas and the view are kept when you close.
+
 ## [1.4.0] - 2026-12-23
 
 ### In short

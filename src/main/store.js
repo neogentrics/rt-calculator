@@ -49,8 +49,20 @@ function money(from) {
   const values = entries(from.values, (boxes) => (plain(boxes) ? entries(boxes, (box) => (typeof box === 'string' && box && box.length <= 200 ? box : undefined)) : undefined));
   return { tool: typeof from.tool === 'string' && from.tool.length <= 20 ? from.tool : '', values };
 }
-/** The sum being typed, whether its answer was on screen, the memory, and the money screen's boxes. */
-const session = (from) => ({ sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(money(from?.money) ? { money: money(from.money) } : {}) });
+/** The graph screen: up to six typed formulas and the part of the plane on screen. */
+function graph(from) {
+  if (!plain(from) || !Array.isArray(from.curves)) return undefined;
+  const curves = from.curves.filter((c) => typeof c?.text === 'string' && c.text.length <= 1000).slice(0, 6).map((c) => ({ text: c.text, hidden: c.hidden === true }));
+  const v = from.view;
+  const view = plain(v) && [v.cx, v.cy, v.w].every(Number.isFinite) && (v.h === null || Number.isFinite(v.h)) ? { cx: v.cx, cy: v.cy, w: v.w, h: v.h } : undefined;
+  return { curves, ...(view ? { view } : {}) };
+}
+/** The sum being typed, whether its answer was on screen, the memory, the money screen's boxes and the graphs. */
+const session = (from) => {
+  const boxes = money(from?.money);
+  const drawn = graph(from?.graph);
+  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}) };
+};
 
 /** `fallback` is { from, names }: files named in `names` that are missing from `folder` are read from the folder `from` instead
  *  (the files that could not be copied from the old Recon Calculator folder, src/main/legacy-data.js). Writes always go to `folder`. */

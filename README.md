@@ -19,7 +19,7 @@ A calculator for your own computer that gives exact answers and sends nothing an
 RT Calculator is one of the **RT Essentials** apps from the Recon Towers Dev Department, with RT Photos and RT Media Player. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: 1.4, plain, scientific, unit conversion and money.** The rest of the
+> **Status: 1.5, plain, scientific, unit conversion, money and graphs.** The rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download
@@ -50,7 +50,8 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 - **Unit conversion.** Type *5 km in miles*, or use the Units screen: length, weight, volume, temperature, area, speed, time, data size, energy and pressure.
 - **Your own named numbers,** such as a tax rate, to use in sums.
 - **Money.** Loans and savings month by month (copy the table or save it as CSV), percent change, discount, tip, sales tax, splitting a bill and unit price, rounded to the cent by the rule you choose.
-- **Closing loses nothing:** the sum you were typing and the memory are there next time.
+- **Graphs.** Type a formula with x and see the curve; up to six together. Move, zoom and trace; the zero crossings, high and low points and crossings are listed, and each curve is described in words. Copy or save the picture.
+- **Closing loses nothing:** the sum you were typing, the memory and your graphs are there next time.
 - **History and memory,** kept on your computer. Clear history with one button, or turn it off.
 - **Copy** the answer, or the whole sum, from the top of the window.
 - **A Help Center** inside the app: named topics, one page at a time, with a search.
@@ -60,7 +61,6 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 
 These are plans, in order. None of them is built yet.
 
-- **Graphs.**
 - **Show the work:** algebra and calculus answers with each step in plain words.
 - **Currency rates,** the one online feature, off until you turn it on.
 - **Tax estimates:** an estimate, not advice; not affiliated with the IRS.

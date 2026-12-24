@@ -332,6 +332,41 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 #money-table thead th { position: sticky; top: 0; background: var(--page); font-weight: 700; }
 #money-table tr > :first-child { text-align: left; }
 
+/* Graph: the formulas and what is read off them down one side, the picture taking the rest. */
+:root[data-mode="graph"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+.graph { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 10px; padding: 10px; box-sizing: border-box; background: var(--sidebar-fill); }
+.graph-side, .graph-main { box-sizing: border-box; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; min-height: 0; }
+.graph-side { flex: 0 0 clamp(15em, 30%, 26em); overflow-y: auto; padding: 10px 12px; }
+.graph-side h2 { margin: 12px 0 6px; font-size: 1em; }
+.graph-side h2:first-child { margin-top: 0; }
+.graph-side p { margin: 0 0 6px; }
+#graph-curves, #graph-points { list-style: none; margin: 0; padding: 0; }
+#graph-curves li { margin-bottom: 4px; }
+.graph-curve { display: flex; align-items: center; gap: 6px; }
+.graph-curve input[type="text"] { flex: 1; min-width: 0; font-family: var(--font-reading, var(--font-mono)); }
+.graph-curve input[type="checkbox"] { accent-color: var(--accent); margin: 0; flex: none; }
+.graph-curve canvas { flex: none; width: 36px; height: 12px; }
+.graph-curve .tb-btn { padding: 2px 7px; }
+.graph-curve input[aria-invalid="true"] { border: 2px dashed var(--text); }
+.graph-error { font-size: .85em; font-weight: 600; }
+.graph-side p.graph-error:empty { display: none; }
+.graph-angle { margin-top: 10px !important; font-size: .9em; }
+.graph-point { display: block; width: 100%; font: inherit; font-size: .9em; text-align: left; background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--rule); padding: 4px 2px; cursor: pointer; overflow-wrap: anywhere; }
+.graph-point:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+#graph-words p { font-size: .9em; line-height: 1.45; overflow-wrap: anywhere; }
+.graph-side .hint { font-size: .85em; }
+.graph-main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.graph-main .actions { display: flex; }
+#graph-trace[aria-pressed="true"] { border-color: var(--accent); border-width: 2px; font-weight: 700; }
+#graph-plot { flex: 1; width: 100%; min-height: 0; touch-action: none; cursor: crosshair; border: 1px solid var(--rule); border-radius: 6px; }
+.graph-status { display: flex; justify-content: space-between; gap: 12px; margin: 0; min-height: 1.4em; font-size: .9em; color: var(--text); font-family: var(--font-reading, var(--font-mono)); }
+/* A narrow window: the picture on top, the formulas under it, and the screen scrolls. */
+@media (max-width: 699px) {
+  .graph { flex-direction: column; overflow-y: auto; padding: 6px; gap: 6px; }
+  .graph-side { flex: none; overflow: visible; }
+  .graph-main { order: -1; flex: none; height: max(20em, 62vh); }
+}
+
 /* The shared What's new window is at least 22rem wide, which is wider than this app's narrowest window. */
 :root dialog.wn { width: min(clamp(22rem, 76vw, 66rem), calc(100vw - 8px)); }
 .help-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

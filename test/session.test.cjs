@@ -49,3 +49,16 @@ test('the installed list says what starts the app', () => {
   const entry = JSON.parse(fs.readFileSync(path.join(installed.folder(dir), 'recon-calculator.json'), 'utf8'));
   assert.deepEqual(entry, { id: 'recon-calculator', name: 'RT Calculator', version: '1.2.0', launch: '/opt/rt', protocol: 1 });
 });
+
+test('the graph formulas and the view are kept, and nothing else that is slipped in with them', () => {
+  const dir = folder();
+  const view = { cx: 1, cy: -2, w: 30, h: null };
+  store(dir).saveSession({ sum: '', graph: { curves: [{ text: 'x^2', hidden: true, f: 'no' }, { text: 7 }], view, more: 1 } });
+  assert.deepEqual(store(dir).session().graph, { curves: [{ text: 'x^2', hidden: true }], view });
+  store(dir).saveSession({ graph: { curves: [], view: { cx: 'a', cy: 0, w: 1, h: null } } });
+  assert.deepEqual(store(dir).session().graph, { curves: [] });
+  const told = [];
+  const kept = keeper({ saveSession: () => { throw new Error('full'); } }, (message) => told.push(message));
+  assert.throws(() => kept.save({ sum: '', memory: '', graph: { curves: [{ text: 'x' }] } }), /full/);
+  assert.equal(kept.mayClose(), false, 'a typed formula is something to lose');
+});

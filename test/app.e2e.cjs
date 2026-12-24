@@ -527,7 +527,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual(await shown(), ['home']);
     const first = await size();
     assert.ok(Number(first.split('x')[0]) > 800, `it uses a wide window: ${first}`);
-    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'money', 'history', 'looks', 'updates', 'privacy']) {
+    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'money', 'graphs', 'history', 'looks', 'updates', 'privacy']) {
       await win.click(`#help-tab-${id}`);
       assert.deepEqual(await shown(), [id]);
       assert.equal(await size(), first, `the same size on ${id}`);
@@ -923,6 +923,92 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#money'), false);
     assert.equal(await win.isVisible('#sum'), true);
+  });
+
+  await step('the graph screen: a curve as it is typed, what is read off it, zoom, trace and the picture', async () => {
+    await win.setViewportSize({ width: 1100, height: 760 });
+    await win.selectOption('#mode', 'graph');
+    assert.equal(await win.isVisible('#graph'), true);
+    assert.equal(await win.isVisible('#sum'), false);
+    assert.equal(await win.textContent('#copy-answer'), 'Copy picture');
+    await win.fill('#graph-formula-0', 'x^2 - 4');
+    await win.waitForFunction(() => /crosses zero/.test(document.getElementById('graph-points').textContent));
+    let listed = await win.textContent('#graph-points');
+    for (const want of ['Curve 1 crosses zero: (−2, 0)', 'Curve 1 crosses zero: (2, 0)', 'Curve 1 low point: (0, −4)']) assert.ok(listed.includes(want), `${want} in ${listed}`);
+    assert.match(await win.textContent('#graph-words'), /falls, then rises/);
+    assert.match(await win.getAttribute('#graph-plot', 'aria-label'), /falls, then rises/);
+    // The curve is really drawn: the picture has many pixels that are neither paper nor grid.
+    const drawn = () => win.$eval('#graph-plot', (c) => {
+      const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const seen = new Map();
+      for (let i = 0; i < data.length; i += 4) { const key = `${data[i]},${data[i + 1]},${data[i + 2]}`; seen.set(key, (seen.get(key) || 0) + 1); }
+      return [...seen].filter(([key]) => { const [r, , b] = key.split(',').map(Number); return b - r > 60; }).reduce((n, [, count]) => n + count, 0);
+    });
+    assert.ok(await drawn() > 300, 'the first curve is drawn');
+
+    await win.click('#graph-add');
+    await win.fill('#graph-formula-1', 'x + 2');
+    await win.waitForFunction(() => /cross: /.test(document.getElementById('graph-points').textContent));
+    listed = await win.textContent('#graph-points');
+    assert.ok(listed.includes('Curves 1 and 2 cross: (−2, 0)') && listed.includes('Curves 1 and 2 cross: (3, 5)'), listed);
+    await win.fill('#graph-formula-1', 'x +');
+    assert.match(await win.textContent('#graph-error-1'), /finished|missing/);
+    assert.equal(await win.getAttribute('#graph-formula-1', 'aria-invalid'), 'true');
+    await win.fill('#graph-formula-1', 'x + 2');
+
+    await win.focus('#graph-plot');
+    await win.keyboard.press('t');
+    assert.match(await win.textContent('#graph-readout'), /Curve 1: \(0, −4\)/);
+    await win.keyboard.press('ArrowRight');
+    assert.match(await win.textContent('#graph-readout'), /Curve 1: \(0\.1, −3\.99\)/);
+    await win.keyboard.press('ArrowDown');
+    assert.match(await win.textContent('#graph-readout'), /Curve 2: \(0\.1, 2\.1\)/);
+    await win.keyboard.press('t');
+    await win.keyboard.press('-');
+    await win.keyboard.press('ArrowRight');
+    await win.waitForFunction(() => /for x from −10 to 15/.test(document.getElementById('graph-words').textContent));
+    await win.click('#graph-reset');
+    await win.waitForFunction(() => /for x from −10 to 10/.test(document.getElementById('graph-words').textContent));
+
+    await win.click('#copy-answer');
+    await win.waitForFunction(() => /Copied the picture/.test(document.getElementById('graph-said').textContent));
+    const size = await app.evaluate(async ({ clipboard: c, nativeImage }) => {
+      const [item] = await c.read();
+      const png = await item.getType('image/png');
+      return nativeImage.createFromBuffer(Buffer.from(await png.arrayBuffer())).getSize();
+    });
+    assert.equal(size.width, 1600);
+    await win.click('#copy-sum');
+    await win.waitForFunction(() => /formulas and points/.test(document.getElementById('graph-said').textContent));
+    assert.match(await clipboard(), /^Curve 1: y = x\^2 - 4\nCurve 2: y = x \+ 2\n/);
+    const file = path.join(profile, 'graph.png');
+    await app.evaluate(({ dialog }, to) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: to }); }, file);
+    await win.click('#graph-save');
+    await win.waitForFunction(() => /picture is saved/.test(document.getElementById('graph-said').textContent));
+    assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), 'PNG');
+  });
+
+  await step('the graph screen keeps its formulas after closing, follows the number marks and fits a narrow window', async () => {
+    await app.close();
+    await launch();
+    assert.equal(await win.inputValue('#mode'), 'graph');
+    assert.equal(await win.inputValue('#graph-formula-0'), 'x^2 - 4');
+    assert.equal(await win.inputValue('#graph-formula-1'), 'x + 2');
+    await win.fill('#graph-formula-1', '0.5x');
+    await prefs(() => win.selectOption('#decimal', 'comma'), 'numbers');
+    assert.equal(await win.inputValue('#graph-formula-1'), '0,5x');
+    assert.equal(await win.textContent('#graph-error-1'), '');
+    await prefs(() => win.selectOption('#decimal', 'point'), 'numbers');
+    await win.click('[aria-label="Remove curve 2"]');
+    assert.equal(await win.locator('#graph-curves li').count(), 1);
+    await win.setViewportSize({ width: 340, height: 560 });
+    const wide = await win.$eval('#graph', (el) => el.scrollWidth - el.clientWidth);
+    assert.ok(wide <= 1, `the graph screen is ${wide}px wider than a narrow window`);
+    assert.ok((await win.locator('#graph-plot').boundingBox()).height > 150);
+    await win.setViewportSize({ width: 760, height: 720 });
+    await win.selectOption('#mode', 'basic');
+    assert.equal(await win.isVisible('#graph'), false);
+    assert.equal(await win.textContent('#copy-sum'), 'Copy sum');
   });
 
   await step('nothing gets out: a server on this computer hears nothing', async () => {
