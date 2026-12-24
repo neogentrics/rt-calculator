@@ -9,11 +9,13 @@ Nothing yet.
 ### In short
 
 - **Named numbers:** Preferences asks before it throws away a name or number you typed and did not add.
+- **Linux icon:** the app shows its own icon in the menu and the dock, not a blank one.
 - **Mac files:** they join each release a little after the Windows and Linux ones.
 
 ### Changes
 
 - Fixed: Escape, Close and a click outside Preferences ask "Keep editing" or "Throw away" when a name or number is typed.
+- Fixed: the .rpm and .deb install the icon in the sizes a Linux desktop looks for (it was only 1024×1024, which Fedora does not read).
 - Changed: the Mac files are added to a release when they are ready, so a release does not wait for them.
 
 ## [1.11.0] - 2026-12-23

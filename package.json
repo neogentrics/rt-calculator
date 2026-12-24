@@ -136,7 +136,7 @@
         "tar.gz"
       ],
       "category": "Utility",
-      "icon": "build/icon.png",
+      "icon": "build/icons",
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
       "synopsis": "A private calculator with exact answers",
       "syncDesktopName": true,
