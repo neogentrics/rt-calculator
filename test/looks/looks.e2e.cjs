@@ -8,6 +8,7 @@
 //
 //   npm run test:looks                       (on Linux without a screen: xvfb-run -a npm run test:looks)
 //   LOOKS_THEMES=red,slate                   measure just those
+//   LOOKS_SCREENS=graph,steps                measure just those screens (when nothing else has changed)
 //   LOOKS_SHOTS=some/folder                  also save a picture of each theme and look
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
@@ -20,6 +21,7 @@ const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/the
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
 const SURFACES = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/looks.json'), 'utf8')).looks.map((l) => l.id);     // from looks.json: none is named here
+const SOME = process.env.LOOKS_SCREENS ? process.env.LOOKS_SCREENS.split(',') : null;
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -45,6 +47,7 @@ const SCREENS = {
   money: { 'money labels': '.money-form label', 'money boxes': '#money-fields input, #money-fields select, #money-tool, #money-rounding', 'money results': '.money-line dt, .money-line dd', 'money said': '#money-said', 'money notes': '#money-notes p', 'money toolbar': '.toolbar button' },
   moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
   moneyError: { 'money error': '#money-wait' },
+  steps: { 'steps label': '.steps-label, #steps-hint', 'steps box': '#steps-input', 'steps examples': '#steps-examples button', 'steps method': '.steps-method label, #steps-method', 'steps answer': '#steps-title, #steps-answer .maths', 'steps lines': '#steps-list h3, #steps-list .why, #steps-list .maths', 'steps said': '#steps-said', 'steps toolbar': '.toolbar button' },
   graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
@@ -73,6 +76,18 @@ async function fill(screen) {
     return;
   }
   if ($('mode').value === 'graph') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
+  if (screen === 'steps') {
+    $('mode').value = 'steps';
+    $('mode').dispatchEvent(new Event('change'));
+    document.documentElement.dataset.mode = 'steps';
+    $('steps-input').value = 'x^2 - 5x + 6 = 0';
+    $('steps-input').dispatchEvent(new Event('input'));
+    await new Promise((done) => setTimeout(done, 700));
+    $('steps-said').textContent = 'Copied the answer.';
+    document.activeElement?.blur();
+    return;
+  }
+  if ($('mode').value === 'steps') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
@@ -222,17 +237,23 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
         // The colour that's really painted: icons by their stroke, text by its colour, through every level of opacity above.
         const icon = !hasText && el.querySelector('svg');
         // An empty box shows its placeholder, which has a colour of its own.
-        let fg = rgba(icon ? getComputedStyle(icon).stroke : el.matches('input[placeholder]') && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
+        let fg = rgba(icon ? getComputedStyle(icon).stroke : el.matches('input[placeholder], textarea[placeholder]') && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
         let alpha = fg[3];
         for (let e = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
         const need = 4.5 + margin;     // large text too: the roadmap asks 4.7:1 or more of every screen
         // Where the words (or the icon) are: the boxes of their text, not the whole control, which can hold a menu or a rim.
         const boxes = [];
         if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
+        else if (el.matches('textarea')) {
+          // Where its words are: inside the border and padding. The resize grip in the corner is not behind any of them.
+          const b = el.getBoundingClientRect();
+          const [t, rt, bm, l] = ['top', 'right', 'bottom', 'left'].map((side) => parseFloat(cs.getPropertyValue(`padding-${side}`)) + parseFloat(cs.getPropertyValue(`border-${side}-width`)));
+          boxes.push(new DOMRect(b.left + l, b.top + t, b.width - l - rt - 16, b.height - t - bm));
+        }
         else {
           const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-            if (!n.textContent.trim() || n.parentElement.closest('select, option')) continue;
+            if (!n.textContent.trim() || n.parentElement.closest('select, option, .sr-only')) continue;      // .sr-only is heard, not seen
             const range = document.createRange();
             range.selectNodeContents(n);
             boxes.push(...range.getClientRects());
@@ -279,7 +300,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   async function everything() {
     const bad = [];
-    for (const [screen, groups] of Object.entries(SCREENS)) {
+    for (const [screen, groups] of Object.entries(SCREENS).filter(([name]) => !SOME || SOME.includes(name))) {
       await win.evaluate(fill, screen);
       const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs', prefsConstants: 'prefs', whatsNew: 'whatsNew' }[screen];
       const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file', prefsConstants: 'constants' }[screen];
@@ -296,6 +317,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       bad.push(...await readable(groups));
       if (dialog) await win.evaluate((id) => document.getElementById(id).close(), dialog);
     }
+    if (SOME) return bad;
     // Under the pointer: each kind of button.
     await win.evaluate(fill, 'answer');
     for (const selector of ['.key[data-insert="7"]', '.key.tb-primary', '.keys.basic .key.k-op', '.keys.basic .key.k-mem', '.keys.basic .key.k-clear', '.history-item', '#history-toggle']) {

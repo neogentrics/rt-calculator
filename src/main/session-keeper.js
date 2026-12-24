@@ -25,7 +25,7 @@ function keeper(files, tell) {
       write();                                            // the drive may be back
       const typed = Object.values(latest?.money?.values || {}).some((boxes) => Object.keys(boxes).length);
       const drawn = (latest?.graph?.curves || []).some((curve) => curve.text);
-      if (!problem || !(latest?.sum || latest?.memory || typed || drawn)) return true;
+      if (!problem || !(latest?.sum || latest?.memory || typed || drawn || latest?.steps?.text)) return true;
       tell(problem);
       return false;
     },

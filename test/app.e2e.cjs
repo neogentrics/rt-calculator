@@ -527,7 +527,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual(await shown(), ['home']);
     const first = await size();
     assert.ok(Number(first.split('x')[0]) > 800, `it uses a wide window: ${first}`);
-    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'money', 'graphs', 'history', 'looks', 'updates', 'privacy']) {
+    for (const id of ['start', 'keys', 'percent', 'scientific', 'units', 'numbers', 'money', 'graphs', 'steps', 'history', 'looks', 'updates', 'privacy']) {
       await win.click(`#help-tab-${id}`);
       assert.deepEqual(await shown(), [id]);
       assert.equal(await size(), first, `the same size on ${id}`);
@@ -1008,6 +1008,45 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.setViewportSize({ width: 760, height: 720 });
     await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#graph'), false);
+    assert.equal(await win.textContent('#copy-sum'), 'Copy sum');
+  });
+
+  await step('the steps screen: an equation worked line by line, a method chosen, copied, and kept after closing', async () => {
+    await win.selectOption('#mode', 'steps');
+    assert.equal(await win.isVisible('#steps'), true);
+    assert.equal(await win.isVisible('#sum'), false);
+    await win.fill('#steps-input', '3x + 4 = 19');
+    await win.waitForSelector('#steps-work', { state: 'visible' });
+    assert.deepEqual(await win.locator('#steps-list h3').allTextContents(), ['Subtract 4 from both sides', 'Divide both sides by 3']);
+    assert.equal(await win.locator('#steps-answer .answer [aria-hidden]').textContent(), 'x = 5');
+    assert.match(await win.locator('#steps-answer .answer .sr-only').textContent(), /^ex equals 5$/);
+    await win.fill('#steps-input', 'x^2 - 5x + 6 = 0');
+    await win.waitForFunction(() => /quadratic/.test(document.getElementById('steps-title').textContent));
+    await win.selectOption('#steps-method', 'square');
+    assert.ok((await win.locator('#steps-list h3').allTextContents()).includes('Take the square root of both sides'));
+    await win.click('#copy-sum');
+    await win.waitForFunction(() => /every step/.test(document.getElementById('steps-said').textContent));
+    assert.match(await clipboard(), /^A quadratic equation\n[\s\S]*Answer: x = 2, {2}x = 3/);
+    await win.click('#copy-answer');
+    await win.waitForFunction(() => /Copied the answer/.test(document.getElementById('steps-said').textContent));
+    assert.equal(await clipboard(), 'x = 2, x = 3');
+    await win.fill('#steps-input', 'sin(30)');
+    await win.keyboard.press('Enter');
+    await win.waitForFunction(() => /can’t show steps/.test(document.getElementById('steps-wait').textContent));
+    assert.equal(await win.isVisible('#steps-work'), false);
+    await win.click('#steps-examples button:has-text("x + y = 5")');
+    assert.equal(await win.textContent('#steps-title'), 'Two equations, two unknowns');
+    assert.equal(await win.locator('#steps-answer .answer').count(), 2);
+    await app.close();
+    await launch();
+    assert.equal(await win.inputValue('#mode'), 'steps');
+    assert.equal(await win.inputValue('#steps-input'), 'x + y = 5\nx − y = 1');
+    await win.setViewportSize({ width: 340, height: 560 });
+    const wide = await win.$eval('#steps', (el) => el.scrollWidth - el.clientWidth);
+    assert.ok(wide <= 1, `the steps screen is ${wide}px wider than a narrow window`);
+    await win.setViewportSize({ width: 760, height: 720 });
+    await win.selectOption('#mode', 'basic');
+    assert.equal(await win.isVisible('#steps'), false);
     assert.equal(await win.textContent('#copy-sum'), 'Copy sum');
   });
 
