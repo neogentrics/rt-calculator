@@ -128,8 +128,13 @@
   <section class="money" id="money" aria-label="Money" hidden>
     <div class="money-form page">
       <p class="money-tool"><label for="money-tool">Work out</label> <select id="money-tool"></select></p>
+      <p class="hint" id="money-about" hidden></p>
       <div class="money-fields" id="money-fields"></div>
       <p class="money-tool"><label for="money-rounding">Rounding</label> <select id="money-rounding"></select></p>
+      <div id="money-saved" hidden>
+        <p class="money-tool"><label for="money-saved-name">Name these figures</label> <input id="money-saved-name" type="text" maxlength="60" autocomplete="off" spellcheck="false"> <button type="button" class="tb-btn" id="money-saved-keep">Save</button></p>
+        <p class="money-tool" id="money-saved-list-part" hidden><label for="money-saved-list">Saved</label> <select id="money-saved-list"></select> <button type="button" class="tb-btn" id="money-saved-clear">Delete all saved</button></p>
+      </div>
       <div id="money-rates" hidden>
         <p class="hint" id="money-rates-text" role="status"></p>
         <div class="actions">
@@ -422,6 +427,15 @@
         <p class="hint">Money is rounded to the cent. Choose under <b>Rounding</b> whether half a cent goes up, or to the even cent (bank rounding).</p>
         <p class="hint"><b>Copy answer</b> copies the main figure and <b>Copy all</b> copies what you typed with the results. A month-by-month table can be copied, or saved as a CSV file.</p>
         <p class="hint">These are estimates from what you type. A lender or a bank may count days, fees and rounding differently, so check their own figures before deciding anything.</p>
+        <h3>Tax estimates (United States, tax year 2026)</h3>
+        <dl>
+          <dt>Income tax</dt><dd>Federal tax for the year from wages, self-employment profit and other income, each line of the working, and the brackets.</dd>
+          <dt>Quarterly tax</dt><dd>The four estimated payments for people who work for themselves, and their dates.</dd>
+          <dt>Paycheck</dt><dd>About what comes home from each pay, before any state tax.</dd>
+        </dl>
+        <p class="hint"><b>Name these figures</b> and <b>Save</b> to keep them on this computer. <b>Delete all saved</b>, pressed twice, removes every one.</p>
+        <p class="hint">An estimate, not tax advice and not a tax return. RT Calculator is not the IRS. Not worked out: state and local taxes, the lower rates for long-term gains and qualified dividends, the alternative minimum tax, the net investment income tax, refundable credits and the limits on itemized deductions. Check a figure against your return or with someone who does taxes before relying on it.</p>
+        <p class="hint">The 2026 figures come from IRS Revenue Procedure 2025-32, Form 1040-ES for 2026, IRS Topics 751 and 560, the IRS page on the qualified business income deduction, and 26 U.S.C. 151 for the senior deduction, read on 23 December 2026.</p>
       </section>
       <section class="help-pane" id="help-pane-graphs" role="tabpanel" aria-labelledby="help-tab-graphs" hidden>
         <h3>Graphs</h3>
@@ -486,6 +500,8 @@
 <script src="../../node_modules/decimal.js/decimal.js"></script>
 <script src="units.js"></script>
 <script src="engine.js"></script>
+<script src="tax-2026.js"></script>
+<script src="tax.js"></script>
 <script src="money.js"></script>
 <script src="graph-math.js"></script>
 <script src="steps.js"></script>

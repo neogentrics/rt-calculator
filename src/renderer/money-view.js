@@ -2,7 +2,7 @@
 // arithmetic is money.js; this draws it. What is typed is kept with the sum and the memory, so closing loses nothing.
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text }, attrs);
-const HEADINGS = { 'loan-schedule': 'Month by month', savings: 'Month by month' };
+const HEADINGS = { 'loan-schedule': 'Month by month', savings: 'Month by month', brackets: 'The brackets' };
 
 /**
  * `how`, `constants` and `rounding` give the number style, the named numbers and the rounding rule as they are now;
@@ -18,10 +18,38 @@ export function createMoneyView({ how, constants, rounding, ratesOn, setRates, o
   let asked = false;         // whether today's list was asked for since the app started
   const names = new Intl.DisplayNames('en', { type: 'currency' });
 
+  let saved = [];            // the scenarios saved by name: { name, tool, values }
+  let sure = false;          // "Delete all saved" was pressed once
   const tool = () => Money.TOOLS.find((t) => t.id === state.tool);
   const values = () => (state.values[state.tool] ||= {});
 
+  /** The saved scenarios, on the tools that keep them. */
+  function drawSaved() {
+    const mine = tool().saves === true;
+    $('money-saved').hidden = !mine;
+    $('money-about').hidden = !tool().about;
+    $('money-about').textContent = tool().about || '';
+    if (!mine) return;
+    sure = false;
+    $('money-saved-clear').textContent = 'Delete all saved';
+    const here = saved.filter((one) => one.tool === state.tool);
+    $('money-saved-list-part').hidden = !saved.length;
+    $('money-saved-list').replaceChildren(new Option(here.length ? 'Choose one to load' : 'None for this tool', ''), ...here.map((one) => new Option(one.name, one.name)));
+  }
+
+  async function keep(list, message) {
+    try {
+      await window.calc.saveScenarios(list);
+      saved = list;
+      drawSaved();
+      say(message);
+    } catch (err) {
+      say(`It could not be saved: ${err.message}`);
+    }
+  }
+
   function drawFields() {
+    drawSaved();
     $('money-tool').value = state.tool;
     $('money-fields').replaceChildren(...tool().fields.flatMap((field) => {
       const id = `money-${field.id}`;
@@ -136,6 +164,35 @@ export function createMoneyView({ how, constants, rounding, ratesOn, setRates, o
       }, () => fetchRates(false));
     }
   }
+
+  $('money-saved-keep').addEventListener('click', () => {
+    const name = $('money-saved-name').value.trim();
+    if (!name) { say('Type a name first.'); $('money-saved-name').focus(); return; }
+    const others = saved.filter((one) => one.tool !== state.tool || one.name !== name);
+    if (others.length >= 100) { say('A hundred are saved already. Delete them to save more.'); return; }
+    keep([...others, { name, tool: state.tool, values: { ...values() } }], `Saved as ${name}.`);
+  });
+  $('money-saved-list').addEventListener('change', () => {
+    const one = saved.find((s) => s.tool === state.tool && s.name === $('money-saved-list').value);
+    if (!one) return;
+    state.values[state.tool] = { ...one.values };
+    $('money-saved-name').value = one.name;
+    onChange();
+    drawFields();
+    work();
+    $('money-saved-list').value = one.name;
+    say(`Loaded ${one.name}.`);
+  });
+  $('money-saved-clear').addEventListener('click', () => {
+    if (!sure) {
+      sure = true;
+      $('money-saved-clear').textContent = 'Press again to delete them all';
+      return;
+    }
+    $('money-saved-name').value = '';
+    keep([], 'All saved figures are deleted.');
+  });
+  window.calc.scenarios().then((list) => { saved = list; if (!$('money').hidden) drawSaved(); }, () => {});
 
   $('money-rates-on').addEventListener('click', async () => {
     await setRates(true);

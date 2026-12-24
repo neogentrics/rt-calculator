@@ -4,6 +4,19 @@
 
 Nothing yet.
 
+## [1.9.0] - 2026-12-23
+
+### In short
+
+- **Tax estimates** (United States, tax year 2026), on the Money screen: income tax, quarterly payments for the self-employed, and a paycheck.
+- **Every line shown,** with the brackets, so it can be compared with a return.
+- **An estimate, not advice.** State taxes and several special rules are left out, and the screen says so.
+
+### Changes
+
+- Added: Income tax 2026, Quarterly tax 2026 and Paycheck 2026 tools.
+- Added: tax figures can be saved by name on this computer, and all deleted at once.
+
 ## [1.8.0] - 2026-12-23
 
 ### In short

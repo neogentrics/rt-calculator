@@ -68,6 +68,10 @@ const session = (from) => {
   return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}) };
 };
 
+/** The scenarios a person saved by name on the money screen: the tool, and the text in its boxes. */
+const scenarios = (from) => (Array.isArray(from) ? from : []).filter((one) => plain(one) && typeof one.name === 'string' && one.name && one.name.length <= 60 && typeof one.tool === 'string' && one.tool.length <= 40 && plain(one.values))
+  .slice(0, 100).map((one) => ({ name: one.name, tool: one.tool, values: Object.fromEntries(Object.entries(one.values).filter(([key, value]) => key.length <= 40 && typeof value === 'string' && value.length <= 200).slice(0, 30)) }));
+
 /** `fallback` is { from, names }: files named in `names` that are missing from `folder` are read from the folder `from` instead
  *  (the files that could not be copied from the old Recon Calculator folder, src/main/legacy-data.js). Writes always go to `folder`. */
 function store(folder, fallback = { from: null, names: [] }) {
@@ -76,7 +80,14 @@ function store(folder, fallback = { from: null, names: [] }) {
   const historyFile = path.join(folder, 'history.json');
   const windowFile = path.join(folder, 'window.json');
   const sessionFile = path.join(folder, 'session.json');
+  const scenariosFile = path.join(folder, 'scenarios.json');
   return {
+    scenarios: () => scenarios(read(scenariosFile).saved),
+    saveScenarios: (list) => {
+      const kept = scenarios(list);
+      if (kept.length) write(scenariosFile, { version: 1, saved: kept });
+      else fs.rmSync(scenariosFile, { force: true });
+    },
     settings: () => read(settingsFile, spare('settings.json')),
     history: () => sums(read(historyFile, spare('history.json')).sums),                       // newest first
     saveSettings: (settings) => write(settingsFile, { ...settings }),

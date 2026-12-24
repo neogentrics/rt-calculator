@@ -118,7 +118,7 @@ async function importSettings(event) {
 /** Save a money schedule as CSV where the person says. */
 async function saveTable(event, name, text) {
   const from = BrowserWindow.fromWebContents(event.sender);
-  const known = name === 'savings' ? 'savings' : 'loan-schedule';
+  const known = ['savings', 'brackets'].includes(name) ? name : 'loan-schedule';
   const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Save the table', defaultPath: `${known}.csv`, filters: [{ name: 'CSV (spreadsheet)', extensions: ['csv'] }] });
   if (canceled || !filePath) return null;
   try {
@@ -188,6 +188,8 @@ function open() {
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
   ipcMain.handle('save-table', saveTable);
+  ipcMain.handle('scenarios', () => files.scenarios());
+  ipcMain.handle('save-scenarios', (event, list) => files.saveScenarios(list));
   // Currency rates: only while the person has them on. A test may stand in for the bank, in a copy that is not packaged.
   const money = rates({ folder: app.getPath('userData'), allowed: () => files.settings().currencyRates === true, address: (!app.isPackaged && process.env.RTCALC_RATES_URL) || RATES_ADDRESS });
   ipcMain.handle('rates-saved', () => money.saved());

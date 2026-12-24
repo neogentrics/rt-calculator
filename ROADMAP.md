@@ -41,6 +41,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.8.0 (23 December 2026):** the *Currency rates* row: a Currency tool on the Money screen using the European Central Bank's daily euro reference rates, off until turned on, with the last list kept for offline use. See `docs/releases/v1.8.0.md`.
 
+**Release 1.9.0 (23 December 2026):** the *Tax estimates* rows: federal income tax for tax year 2026, quarterly estimated tax, a paycheck check and saved figures. The figures are in `src/renderer/tax-2026.js` with their sources. The estimate has not yet been compared with a real return. See `docs/releases/v1.9.0.md`.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
@@ -52,7 +54,7 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 | [v1.4](#v14--steps-one) | Show the work, part one: sums, fractions, equations | Released as 1.6.0, 🛡️ |
 | [v1.5](#v15--steps-two) | Show the work, part two: algebra and calculus | Released as 1.7.0, 🛡️ |
 | [v1.6](#v16--currency-rates) | Currency rates (the one online feature, off until you turn it on) | Released as 1.8.0 |
-| [v1.7](#v17--tax-estimates) | Tax estimates | Planned, 🛡️ |
+| [v1.7](#v17--tax-estimates) | Tax estimates | Released as 1.9.0, 🛡️ |
 | [Later](#later--only-if-needed) | Phone, programmer mode, working with the other apps | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 
