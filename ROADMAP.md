@@ -37,6 +37,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.6.0 (23 December 2026):** the *Steps, one* row: sums with working, long division, linear equations, quadratics three ways and pairs of equations, each answer checked a second way. The steps are the app's own named rules on exact fractions, with no algebra library; whether *Steps, two* needs one is still to be decided. See `docs/releases/v1.6.0.md`.
 
+**Release 1.7.0 (23 December 2026):** the *Steps, two* row: simplify, expand, factor, derivatives, integrals and limits, again as the app's own rules with no algebra library. It covers the standard methods; a library such as SymPy could be added later for the integrals these rules can't reach. See `docs/releases/v1.7.0.md`.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
@@ -46,7 +48,7 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 | [v1.2](#v12--money) | Money: loans, savings, percentages | Released as 1.4.0 |
 | [v1.3](#v13--graphs) | Graphs | Released as 1.5.0 |
 | [v1.4](#v14--steps-one) | Show the work, part one: sums, fractions, equations | Released as 1.6.0, 🛡️ |
-| [v1.5](#v15--steps-two) | Show the work, part two: algebra and calculus | Planned, 🛡️ |
+| [v1.5](#v15--steps-two) | Show the work, part two: algebra and calculus | Released as 1.7.0, 🛡️ |
 | [v1.6](#v16--currency-rates) | Currency rates (the one online feature, off until you turn it on) | Planned |
 | [v1.7](#v17--tax-estimates) | Tax estimates | Planned, 🛡️ |
 | [Later](#later--only-if-needed) | Phone, programmer mode, working with the other apps | Ideas |

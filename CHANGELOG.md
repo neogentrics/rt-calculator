@@ -4,6 +4,20 @@
 
 Nothing yet.
 
+## [1.7.0] - 2026-12-23
+
+### In short
+
+- **Algebra.** On the Steps screen, choose **Simplify**, **Expand** or **Factor** and type an expression in x.
+- **Calculus.** Derivatives, integrals and limits, each with the rule named at every line.
+- **Honest.** Where there is no rule here for a problem, the calculator says so.
+
+### Changes
+
+- Added: **What to do** on the Steps screen: simplify, expand, factor, derivative, integral and limit.
+- Added: the power, product, quotient and chain rules; standard integrals, substitution and integration by parts; limits by factoring, standard limits, L’Hôpital’s rule and highest powers.
+- Added: every answer is checked before it is shown.
+
 ## [1.6.0] - 2026-12-23
 
 ### In short
