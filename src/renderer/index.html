@@ -35,6 +35,7 @@
     <option value="steps">Steps</option>
     <option value="programmer">Programmer</option>
     <option value="statistics">Statistics</option>
+    <option value="dates">Dates</option>
   </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
@@ -220,6 +221,31 @@
       <div class="page-notes" id="statistics-notes"></div>
     </div>
   </section>
+  <section class="money" id="dates" aria-label="Dates" hidden>
+    <div class="money-form page">
+      <p class="money-tool"><label for="dates-kind">What to work out</label> <select id="dates-kind"><option value="between">Time between two dates</option><option value="add">A date before or after another</option></select></p>
+      <p class="money-tool"><label for="dates-from" id="dates-from-label">First date</label> <input id="dates-from" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="dates-hint dates-wait"></p>
+      <div id="dates-between-part">
+        <p class="money-tool"><label for="dates-to">Second date</label> <input id="dates-to" type="date" min="0001-01-01" max="9999-12-31"></p>
+        <p class="money-tool"><label for="dates-count">Count the last day</label> <select id="dates-count"><option value="no">No</option><option value="yes">Yes, count both ends</option></select></p>
+      </div>
+      <div id="dates-add-part" hidden>
+        <p class="money-tool"><label for="dates-way">Which way</label> <select id="dates-way"><option value="add">After (add)</option><option value="subtract">Before (take away)</option></select></p>
+        <p class="money-tool"><label for="dates-years">Years</label> <input id="dates-years" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0"></p>
+        <p class="money-tool"><label for="dates-months">Months</label> <input id="dates-months" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0"></p>
+        <p class="money-tool"><label for="dates-weeks">Weeks</label> <input id="dates-weeks" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0"></p>
+        <p class="money-tool"><label for="dates-days">Days</label> <input id="dates-days" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0"></p>
+      </div>
+      <p class="hint" id="dates-hint">Leave the first date empty to start from today.</p>
+    </div>
+    <div class="money-results page">
+      <p class="money-wait" id="dates-wait"></p>
+      <dl class="page-lines" id="dates-lines"></dl>
+      <p class="page-said" id="dates-said" role="status"></p>
+      <p class="sr-only" id="dates-spoken" role="status"></p>
+      <div class="page-notes" id="dates-notes"></div>
+    </div>
+  </section>
   <section class="steps" id="steps" aria-label="Show the work" hidden>
     <div class="steps-page page">
       <p class="steps-method"><label for="steps-task">What to do</label> <select id="steps-task"></select></p>
@@ -356,12 +382,13 @@
       <button type="button" role="tab" id="help-tab-steps" aria-controls="help-pane-steps">Steps</button>
       <button type="button" role="tab" id="help-tab-programmer" aria-controls="help-pane-programmer">Programmer</button>
       <button type="button" role="tab" id="help-tab-statistics" aria-controls="help-pane-statistics">Statistics</button>
+      <button type="button" role="tab" id="help-tab-dates" aria-controls="help-pane-dates">Dates</button>
       <button type="button" role="tab" id="help-tab-history" aria-controls="help-pane-history">History and memory</button>
       <button type="button" role="tab" id="help-tab-looks" aria-controls="help-pane-looks">Themes and settings</button>
       <button type="button" role="tab" id="help-tab-updates" aria-controls="help-pane-updates">Updates</button>
       <button type="button" role="tab" id="help-tab-privacy" aria-controls="help-pane-privacy">Your sums and your privacy</button>
     </div>
-    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="money">Money</option><option value="graphs">Graphs</option><option value="steps">Steps</option><option value="programmer">Programmer</option><option value="statistics">Statistics</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
+    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="money">Money</option><option value="graphs">Graphs</option><option value="steps">Steps</option><option value="programmer">Programmer</option><option value="statistics">Statistics</option><option value="dates">Dates</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
     <div class="help-page" id="help-page">
       <section class="help-pane" id="help-pane-home" role="tabpanel" aria-labelledby="help-tab-home">
         <h3>New here?</h3>
@@ -376,6 +403,7 @@
           <button type="button" class="tb-btn" data-go="steps">Steps</button>
           <button type="button" class="tb-btn" data-go="programmer">Programmer</button>
           <button type="button" class="tb-btn" data-go="statistics">Statistics</button>
+          <button type="button" class="tb-btn" data-go="dates">Dates</button>
           <button type="button" class="tb-btn" data-go="history">History and memory</button>
         </div>
         <h4>Common questions</h4>
@@ -405,6 +433,7 @@
           <dt>Ctrl+P, Ctrl+Q</dt><dd>Add to memory, subtract from memory</dd>
           <dt>Ctrl+R, Ctrl+L</dt><dd>Recall memory, clear memory</dd>
           <dt>Ctrl+,</dt><dd>Preferences</dd>
+          <dt>Ctrl+1 to Ctrl+9</dt><dd>Change the calculator type, in the order of the list</dd>
           <dt>F1</dt><dd>This help</dd>
           <dt>F11</dt><dd>Full screen</dd>
           <dt>Tab</dt><dd>Move to the keys and the history</dd>
@@ -492,6 +521,14 @@
         </dl>
         <p class="hint">Numbers are added up exactly as typed. A result marked ≈ was rounded to ten figures for the screen. A piece such as 1,250 standing among other numbers is read as one thousand two hundred and fifty, and the screen says so.</p>
       </section>
+      <section class="help-pane" id="help-pane-dates" role="tabpanel" aria-labelledby="help-tab-dates" hidden>
+        <h3>Dates</h3>
+        <p class="hint">Choose <b>Dates</b> in the list at the top left.</p>
+        <dl>
+          <dt>Time between</dt><dd>Days, the same as years, months and days, as weeks, and the working days (Monday to Friday; holidays are not taken off).</dd>
+          <dt>Before or after</dt><dd>The date some years, months, weeks and days from another. Years and months are added first; 31 January and one month is the last day of February.</dd>
+        </dl>
+      </section>
       <section class="help-pane" id="help-pane-graphs" role="tabpanel" aria-labelledby="help-tab-graphs" hidden>
         <h3>Graphs</h3>
         <p class="hint">Choose <b>Graph</b> in the list at the top left and type a formula with x, such as <b>x² − 4</b> or <b>sin(x) ÷ x</b>. The curve draws as you type. <b>Add a curve</b> draws up to six together, each with its own kind of line.</p>
@@ -563,6 +600,7 @@
 <script src="calculus.js"></script>
 <script src="programmer.js"></script>
 <script src="statistics.js"></script>
+<script src="dates.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>
 <script src="core/update-notice/update-notice.js"></script>

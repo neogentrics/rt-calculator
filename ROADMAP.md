@@ -45,6 +45,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.10.0 (23 December 2026):** two ideas from *Later*: **Programmer mode** (number bases and bit operations) and **Statistics** (a pasted list, or a line of best fit). See `docs/releases/v1.10.0.md`.
 
+**Release 1.11.0 (23 December 2026):** **Dates** (the time between two dates, or a date before or after another) and Ctrl+1 to Ctrl+9 for the calculator types. See `docs/releases/v1.11.0.md`.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |

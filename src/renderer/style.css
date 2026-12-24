@@ -29,7 +29,7 @@ body {
 #copy-menu { display: none; anchor-name: --copy; }
 #copy-pop { position: fixed; position-anchor: --copy; position-area: bottom span-left; inset: auto; margin: 4px 0 0; padding: 6px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--page); color: var(--text); }
 #copy-pop:popover-open { display: flex; flex-direction: column; gap: 6px; }
-select, input[type="text"] {
+select, input[type="text"], input[type="date"] {
   font: inherit;
   background: var(--page);
   color: var(--text);
@@ -373,7 +373,8 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 
 /* Steps: one column that reads like a page. */
 :root[data-mode="steps"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
-:root:is([data-mode="programmer"], [data-mode="statistics"]) :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+:root[data-tone="dark"] input[type="date"] { color-scheme: dark; }
+:root:is([data-mode="programmer"], [data-mode="statistics"], [data-mode="dates"]) :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 .money-tool input, .money-tool textarea { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; }
 #programmer-input, #statistics-input { font-family: var(--font-reading, var(--font-mono)); }
 #statistics-input { resize: vertical; padding: 6px 8px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 6px; }

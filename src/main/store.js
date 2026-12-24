@@ -69,7 +69,8 @@ const session = (from) => {
   const worked = steps(from?.steps);
   const bitwise = pageBoxes(from?.programmer, { text: 500, width: 4, signed: 4 });
   const listed = pageBoxes(from?.statistics, { text: 200000, kind: 8, at: 40 });
-  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}), ...(bitwise ? { programmer: bitwise } : {}), ...(listed ? { statistics: listed } : {}) };
+  const dated = pageBoxes(from?.dates, { kind: 8, from: 10, to: 10, count: 3, way: 8, years: 6, months: 6, weeks: 6, days: 6 });
+  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}), ...(bitwise ? { programmer: bitwise } : {}), ...(listed ? { statistics: listed } : {}), ...(dated ? { dates: dated } : {}) };
 };
 
 /** The scenarios a person saved by name on the money screen: the tool, and the text in its boxes. */

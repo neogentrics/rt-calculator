@@ -19,7 +19,9 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
     .filter((g) => g.submenu.length);
   const looks = lookList.looks.map(({ id, label }) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
 
-  const mode = (id, label) => ({ id: `mode:${id}`, label, type: 'radio', checked: (settings.mode || 'basic') === id, click: () => send('mode', id) });
+  // Ctrl+1 to Ctrl+9 (Cmd on a Mac), in the order of the list at the top left.
+  let key = 0;
+  const mode = (id, label) => ({ id: `mode:${id}`, label, accelerator: `CmdOrCtrl+${++key}`, type: 'radio', checked: (settings.mode || 'basic') === id, click: () => send('mode', id) });
 
   return [
     ...(mac ? [{
@@ -60,6 +62,7 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
         mode('steps', 'Steps'),
         mode('programmer', 'Programmer'),
         mode('statistics', 'Statistics'),
+        mode('dates', 'Dates'),
         { type: 'separator' },
         { label: 'Theme', submenu: [theme('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
         { label: 'Look', submenu: looks },
