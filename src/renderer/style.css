@@ -421,4 +421,4 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 :root dialog.wn { width: min(clamp(22rem, 76vw, 66rem), calc(100vw - 8px)); }
 .help-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Said once, when a release took out the colour theme a person had. */
-.theme-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 0; padding: 6px 12px; }
+.theme-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 8px 10px 0; padding: 6px 12px; background: var(--page); color: var(--text); border-radius: var(--radius); }

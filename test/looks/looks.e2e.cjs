@@ -29,6 +29,7 @@ const SHOTS = process.env.LOOKS_SHOTS;
 const SCREENS = {
   answer: {
     'toolbar buttons': '.toolbar button',
+    'replaced colour message': '#theme-note-text, #theme-note-close',
     'the sum': '#sum', 'the answer': '#answer', 'about the answer': '#detail', 'memory': '#memory', 'said': '#said',
     'copy buttons': '#copy-answer, #copy-sum',
     'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
@@ -152,6 +153,8 @@ async function fill(screen) {
     return;
   }
   $('units-bar').hidden = screen !== 'units';
+  $('theme-note').hidden = screen !== 'answer';
+  $('theme-note-text').textContent = 'Your colour theme was replaced by Plum. You can change it under Theme.';
   const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text || '', className: className || '' });
   if (screen === 'prefsConstants') {
     const li = el('li');
