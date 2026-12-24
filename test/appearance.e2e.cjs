@@ -166,7 +166,7 @@ const fontOf = (selector) => win.$eval(selector, (el) => getComputedStyle(el).fo
 
   await step('a colour that was taken out becomes its family, keeping dark, and is said once', async () => {
     await quit();
-    fs.writeFileSync(settingsFile, JSON.stringify({ ...saved(), theme: 'dusk', themeMode: undefined, themeNamesMoved: 4 }));
+    fs.writeFileSync(settingsFile, JSON.stringify({ ...saved(), theme: 'dusk', themeMode: undefined, themeNamesMoved: 4, updateCheck: false }));      // the update question, answered: it would be over the note
     await launch();
     assert.deepEqual([await win.getAttribute('html', 'data-theme'), await win.getAttribute('html', 'data-mode')], ['plum', 'dark']);
     assert.match(await win.textContent('#theme-note'), /replaced by Plum/);
