@@ -229,7 +229,7 @@
   /** A figure that is nothing but rounding is nothing; one very near a short decimal is that decimal. */
   function tidy(value, scale = 1) {
     if (Math.abs(value) < scale * 1e-7) return 0;
-    const short = Number(value.toPrecision(7));
+    const short = Number(value.toPrecision(6));      // no coarser than it is shown, so it is rounded once
     return Math.abs(short - value) <= Math.abs(value) * 1e-7 ? short : value;
   }
 

@@ -311,7 +311,8 @@ export function createGraphView({ how, constants, angle, onAngle, onChange, say 
       else if (zeros.length > 6) said.push(`It crosses zero ${zeros.length} times.`);
       else if (zeros.length) said.push(`It crosses zero at x ≈ ${and(zeros.map((x) => number(x)))}.`);
       else if (shape.parts.length) said.push('It does not cross zero here.');
-      if (turns.length && turns.length <= 4) said.push(`${and(turns.map((p) => `A ${p.high ? 'high' : 'low'} point is about ${pair(p.x, p.y)}`))}.`);
+      const turned = and(turns.map((p) => `a ${p.high ? 'high' : 'low'} point is about ${pair(p.x, p.y)}`));
+      if (turns.length && turns.length <= 4) said.push(`${turned[0].toUpperCase()}${turned.slice(1)}.`);
       words.push(said.join(' '));
     }
     for (let i = 0; i < shown.length; i++) {

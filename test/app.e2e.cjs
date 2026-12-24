@@ -966,9 +966,9 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.keyboard.press('t');
     await win.keyboard.press('-');
     await win.keyboard.press('ArrowRight');
-    await win.waitForFunction(() => /from x = −10\b|from x = −1[0-9]/.test(document.getElementById('graph-words').textContent));
+    await win.waitForFunction(() => /for x from −10 to 15/.test(document.getElementById('graph-words').textContent));
     await win.click('#graph-reset');
-    await win.waitForFunction(() => /from x = −10 to 10/.test(document.getElementById('graph-words').textContent));
+    await win.waitForFunction(() => /for x from −10 to 10/.test(document.getElementById('graph-words').textContent));
 
     await win.click('#copy-answer');
     await win.waitForFunction(() => /Copied the picture/.test(document.getElementById('graph-said').textContent));
