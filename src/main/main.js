@@ -19,6 +19,7 @@ const { store } = require('./store');
 const { keeper } = require('./session-keeper');
 const installed = require('./installed');
 const updates = require('./updates');
+const { rates, ADDRESS: RATES_ADDRESS } = require('./rates');
 const { refusePortable } = require('./core/system-check/system-check');
 const { place, MIN } = require('./window-state');
 
@@ -54,7 +55,7 @@ function menu(settings) {
       type: 'info',
       title: 'About RT Calculator',
       message: `RT Calculator ${version}`,
-      detail: 'A private calculator. It sends nothing anywhere, except to GitHub for the list of versions, and the update itself, if you turn on update checks.\nBy the Recon Towers Dev Department.',
+      detail: 'A private calculator. Nothing you type is sent anywhere. It goes online only if you turn something on: update checks ask GitHub for new versions, and currency rates ask the European Central Bank for its daily list.\nBy the Recon Towers Dev Department.',
     }),
     themes: themeList(),
     looks: appearance().looks,
@@ -187,6 +188,11 @@ function open() {
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
   ipcMain.handle('save-table', saveTable);
+  // Currency rates: only while the person has them on. A test may stand in for the bank, in a copy that is not packaged.
+  const money = rates({ folder: app.getPath('userData'), allowed: () => files.settings().currencyRates === true, address: (!app.isPackaged && process.env.RTCALC_RATES_URL) || RATES_ADDRESS });
+  ipcMain.handle('rates-saved', () => money.saved());
+  ipcMain.handle('rates-update', () => money.update());
+  ipcMain.handle('rates-forget', () => money.forget());
   ipcMain.handle('save-picture', savePicture);
   ipcMain.handle('copy-picture', (event, url) => clipboard.write([new ClipboardItem({ 'image/png': new Blob([pictureBytes(url)], { type: 'image/png' }) })]));
   ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));

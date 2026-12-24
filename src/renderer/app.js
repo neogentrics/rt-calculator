@@ -89,6 +89,8 @@ function clean(raw, current, list) {
     graphAngle: one(raw.graphAngle, ['deg', 'rad'], current.graphAngle),
     // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
     updateCheck: flag(raw.updateCheck, current.updateCheck),
+    // Like the update check, this belongs to this computer: a settings file cannot turn the network on.
+    currencyRates: flag(raw.currencyRates, current.currencyRates),
   };
 }
 
@@ -1002,7 +1004,7 @@ async function start() {
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', graphAngle: 'rad', historyWidth: 0,
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', graphAngle: 'rad', historyWidth: 0, currencyRates: false,
     unitFrom: 'km', unitTo: 'mi', constants: [], rounding: 'half-up',
   };
   settings = clean(was, first, list);
@@ -1025,6 +1027,8 @@ async function start() {
     constants: () => constants,
     rounding: () => settings.rounding,
     onRounding: (rule) => { settings.rounding = rule; saveSettings(); },
+    ratesOn: () => settings.currencyRates === true,
+    setRates: (on) => { settings.currencyRates = on; return saveSettings(); },      // saved first: the app reads it from the file before asking the bank
     onChange: keepSession,
     say,
   });

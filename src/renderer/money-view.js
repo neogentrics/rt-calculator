@@ -8,11 +8,15 @@ const HEADINGS = { 'loan-schedule': 'Month by month', savings: 'Month by month' 
  * `how`, `constants` and `rounding` give the number style, the named numbers and the rounding rule as they are now;
  * `onRounding` is a new rule chosen; `onChange` says what is typed has changed; `say` shows a short message.
  */
-export function createMoneyView({ how, constants, rounding, onRounding, onChange, say }) {
+export function createMoneyView({ how, constants, rounding, ratesOn, setRates, onRounding, onChange, say }) {
   let state = { tool: Money.TOOLS[0].id, values: {} };
   let result = null;
   let speaking;
   let spoken = '';
+  let rates = null;          // the saved list: { date, fetched, rates }
+  let problem = '';          // why the last asking failed
+  let asked = false;         // whether today's list was asked for since the app started
+  const names = new Intl.DisplayNames('en', { type: 'currency' });
 
   const tool = () => Money.TOOLS.find((t) => t.id === state.tool);
   const values = () => (state.values[state.tool] ||= {});
@@ -25,8 +29,10 @@ export function createMoneyView({ how, constants, rounding, onRounding, onChange
       let input;
       if (field.type === 'choice') {
         input = make('select', undefined, { id });
-        input.append(...field.choices.map(([value, words]) => new Option(words, value)));
-        input.value = values()[field.id] || field.choices[0][0];
+        const choices = field.list ? Object.keys(rates?.rates || { [field.first]: '1' }).sort().map((code) => [code, `${code} – ${names.of(code)}`]) : field.choices;
+        input.append(...choices.map(([value, words]) => new Option(words, value)));
+        const kept = values()[field.id];
+        input.value = choices.some(([value]) => value === kept) ? kept : field.first || choices[0][0];
       } else {
         input = make('input', undefined, { id, type: 'text', autocomplete: 'off', spellcheck: false, maxLength: 200, value: values()[field.id] || '' });
         input.setAttribute('inputmode', 'decimal');
@@ -68,8 +74,43 @@ export function createMoneyView({ how, constants, rounding, onRounding, onChange
     }, 900);
   }
 
+  /** The part of the Currency tool that says where the list comes from, and switches it. */
+  function drawRates() {
+    const mine = state.tool === 'currency';
+    $('money-rates').hidden = !mine;
+    if (!mine) return;
+    const on = ratesOn();
+    $('money-rates-text').textContent = !on
+      ? 'Currency rates are off. Turned on, the app asks the European Central Bank (www.ecb.europa.eu) for its daily list. Nothing about you or your sums is sent, though the bank’s site, like any website, sees your computer’s address.'
+      : rates ? `The list of ${rates.date} is saved here and works without a connection.${problem ? ` ${problem}` : ''}`
+        : problem || 'Fetching the list…';
+    $('money-rates-on').hidden = on;
+    $('money-rates-update').hidden = !on;
+    $('money-rates-off').hidden = !on && !rates;
+    $('money-rates-off').textContent = on ? 'Turn off and delete the list' : 'Delete the saved list';
+  }
+
+  /** Ask for today's list: by itself once after starting, when the saved one is from an earlier day, or when asked. */
+  async function fetchRates(byHand) {
+    if (!ratesOn()) return;
+    if (!byHand && (asked || rates?.fetched.slice(0, 10) === new Date().toISOString().slice(0, 10))) return;
+    asked = true;
+    problem = '';
+    if (byHand) $('money-rates-text').textContent = 'Fetching the list…';
+    try {
+      const got = await window.calc.updateRates();
+      rates = got.list;
+      problem = got.problem || '';
+      if (byHand) say(got.problem || `Fetched the list of ${got.list.date}.`);
+    } catch (err) {
+      problem = `The rates could not be fetched: ${err.message}.`;
+    }
+    if (state.tool === 'currency') { drawFields(); work(); }
+  }
+
   function work() {
-    result = Money.run(state.tool, values(), { how: how(), constants: constants(), rounding: rounding() });
+    drawRates();
+    result = Money.run(state.tool, values(), { how: how(), constants: constants(), rounding: rounding(), rates });
     for (const input of $('money-fields').querySelectorAll('input')) input.setAttribute('aria-invalid', String(!result.ok && input.id === `money-${result.field}`));
     $('money-wait').className = result.ok || result.missing ? 'money-wait' : 'money-wait error';
     $('money-wait').textContent = result.ok ? '' : result.missing ? `Fill in: ${result.missing.join(', ')}.` : result.error;
@@ -88,7 +129,29 @@ export function createMoneyView({ how, constants, rounding, onRounding, onChange
     $('money-rounding').value = rounding();
     drawFields();
     work();
+    if (state.tool === 'currency') {
+      window.calc.savedRates().then((list) => {
+        if (list && !rates) { rates = list; drawFields(); work(); }
+        fetchRates(false);
+      }, () => fetchRates(false));
+    }
   }
+
+  $('money-rates-on').addEventListener('click', async () => {
+    await setRates(true);
+    fetchRates(true);
+    work();
+  });
+  $('money-rates-update').addEventListener('click', () => fetchRates(true));
+  $('money-rates-off').addEventListener('click', async () => {
+    await setRates(false);
+    await window.calc.forgetRates();
+    rates = null;
+    problem = '';
+    asked = false;
+    draw();
+    say('Currency rates are off and the saved list is deleted.');
+  });
 
   $('money-tool').append(...Money.TOOLS.map((t) => new Option(t.label, t.id)));
   $('money-tool').addEventListener('change', () => {
