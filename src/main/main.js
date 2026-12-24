@@ -39,6 +39,8 @@ function themeList() {
   return JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8'));
 }
 
+const SUPPORT_PAGE = 'https://www.patreon.com/ReconTowersSoftware';
+
 /** The three lists the shared picker is drawn from: the themes, the looks and the typefaces (recon-theme 0.7). */
 function appearance() {
   const read = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, name), 'utf8'));
@@ -51,12 +53,7 @@ function menu(settings) {
   const version = app.getVersion();
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
     send: (command, value) => window()?.webContents.send('menu', command, value),
-    about: () => dialog.showMessageBox(window(), {
-      type: 'info',
-      title: 'About RT Calculator',
-      message: `RT Calculator ${version}`,
-      detail: 'A private calculator. Nothing you type is sent anywhere. It goes online only if you turn something on: update checks ask GitHub for new versions, and currency rates ask the European Central Bank for its daily list.\nBy the Recon Towers Dev Department.',
-    }),
+    about: () => window()?.webContents.send('menu', 'about'),
     themes: themeList(),
     looks: appearance().looks,
     settings,
@@ -199,6 +196,8 @@ function open() {
   ipcMain.handle('copy-picture', (event, url) => clipboard.write([new ClipboardItem({ 'image/png': new Blob([pictureBytes(url)], { type: 'image/png' }) })]));
   ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));
   ipcMain.handle('open-changelog', () => shell.openExternal(whatsNew.PAGE).then(() => true, () => false));
+  // About's one link out. The page is opened by the person's own browser; the app itself asks for nothing.
+  ipcMain.handle('open-support', () => shell.openExternal(SUPPORT_PAGE).then(() => true, () => false));
   // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in
   // updates.js until then), or when the person asked for it right now.
   updater = updates.createUpdater({

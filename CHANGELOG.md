@@ -4,6 +4,16 @@
 
 Nothing yet.
 
+## [1.12.1] - 2026-12-24
+
+### In short
+
+- **Support us on Patreon:** About has a button that opens the page in your browser.
+
+### Changed
+
+- About is a window in the app's own theme, not a system message box ([#74](https://github.com/neogentrics/rt-calculator/issues/74)).
+
 ## [1.12.0] - 2026-12-24
 
 ### In short

@@ -1242,6 +1242,22 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.selectOption('#mode', 'basic');
   });
 
+  await step('About has Support us on Patreon, which opens the page in the browser and not in the app', async () => {
+    await app.evaluate(({ shell }) => { global.opened = []; shell.openExternal = async (url) => { global.opened.push(url); }; });
+    await menu('about');
+    await win.waitForSelector('#about[open]');
+    assert.match(await win.textContent('#about-version'), /^RT Calculator \d+\.\d+\.\d+/);
+    assert.equal(await win.textContent('#about-support'), 'Support us on Patreon');
+    await win.focus('#about-support');
+    await win.keyboard.press('Enter');
+    await win.click('#about-support');
+    const page = 'https://www.patreon.com/ReconTowersSoftware';
+    assert.deepEqual(await app.evaluate(() => global.opened), [page, page]);
+    assert.equal(app.windows().length, 1);
+    await win.click('#about-close');
+    assert.equal(await win.isVisible('#about'), false);
+  });
+
   await step('nothing gets out: a server on this computer hears nothing', async () => {
     let heard = 0;
     const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });

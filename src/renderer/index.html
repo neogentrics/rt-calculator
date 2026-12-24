@@ -278,6 +278,21 @@
     <ul id="history-list"></ul>
   </aside>
 </div>
+<dialog class="shortcuts prefs about" id="about" aria-labelledby="about-title">
+  <div class="prefs-head"><h2 id="about-title">About RT Calculator</h2></div>
+  <div class="about-body">
+    <p><b id="about-version"></b></p>
+    <p>A private calculator. Nothing you type is sent anywhere. It goes online only if you turn something on: update checks ask GitHub for new versions, and currency rates ask the European Central Bank for its daily list.</p>
+    <p>By the Recon Towers Dev Department.</p>
+    <p><button type="button" class="tb-btn" id="about-support">Support us on Patreon</button></p>
+    <p class="hint">It opens patreon.com in your browser.</p>
+    <p class="hint" id="about-said" role="status"></p>
+  </div>
+  <div class="help-foot">
+    <button type="button" class="tb-btn tb-primary" id="about-close">Close</button>
+  </div>
+</dialog>
+
 <dialog class="shortcuts prefs" id="prefs" aria-labelledby="prefs-title">
   <div class="prefs-head"><h2 id="prefs-title">Preferences</h2></div>
   <div class="prefs-body">

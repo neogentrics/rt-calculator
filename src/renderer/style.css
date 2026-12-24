@@ -154,6 +154,10 @@ dialog h3 { margin: 12px 0 4px; font-size: 1em; }
 /* Preferences: sections down the left, or along the top in a narrow window. It is one height whichever section is on show,
    so the list of sections never moves under the pointer; only the section scrolls. A click outside it closes it (app.js). */
 dialog.prefs { width: min(72em, 94vw); height: min(46em, calc(100vh - 24px)); padding: 0; overflow: hidden; }
+/* About is the size of Preferences and Help; its words keep a readable width. */
+.about-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 12px; border-top: 1px solid var(--rule); }
+.about-body p { max-width: 36em; }
+dialog.about .help-foot { justify-content: flex-end; }
 dialog.prefs[open] { display: flex; flex-direction: column; }
 .prefs-head { padding: 14px 18px 10px; }
 .prefs-head h2 { margin: 0; }
