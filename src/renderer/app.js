@@ -460,12 +460,42 @@ function addConstant() {
   setConstants([...settings.constants.filter(([other]) => other.toLowerCase() !== name.toLowerCase()), [name, kept]]);
   $('constant-name').value = '';
   $('constant-value').value = '';
+  $('prefs-discard').hidden = true;
   $('constant-name').focus();
   tell(had ? `Changed ${name}.` : `Added ${name}. Type ${name} in a sum to use it.`);
 }
 
+/** A number typed in Preferences and not yet added. */
+const constantTyped = () => Boolean($('constant-name').value.trim() || $('constant-value').value.trim());
+
+/** Every way of closing Preferences comes here: what was typed is only thrown away when the person says so. */
+function closePrefs() {
+  if (!constantTyped()) { $('prefs').close(); return; }
+  showSection('constants');
+  $('prefs-discard').hidden = false;
+  $('prefs-keep').focus();
+}
+
+function keepEditing() {
+  $('prefs-discard').hidden = true;
+  $($('constant-name').value.trim() ? 'constant-value' : 'constant-name').focus();
+}
+
 function wireConstants() {
   $('constant-add').addEventListener('click', addConstant);
+  $('prefs-keep').addEventListener('click', keepEditing);
+  $('prefs-throw').addEventListener('click', () => {
+    $('constant-name').value = '';
+    $('constant-value').value = '';
+    $('prefs-discard').hidden = true;
+    $('prefs').close();
+  });
+  // Escape asks too, and a second Escape is "keep editing". Stopping the key stops the dialog closing on it.
+  $('prefs').addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!$('prefs-discard').hidden) { event.preventDefault(); keepEditing(); } else if (constantTyped()) { event.preventDefault(); closePrefs(); }
+  });
+  for (const id of ['constant-name', 'constant-value']) $(id).addEventListener('input', () => { if (!constantTyped()) $('prefs-discard').hidden = true; });
   for (const id of ['constant-name', 'constant-value']) $(id).addEventListener('keydown', (event) => {
     if (event.key === 'Enter') { event.preventDefault(); addConstant(); }
   });
@@ -904,6 +934,7 @@ function wireWhatsNew() {
 function show(id) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   $('prefs-said').textContent = '';
+  $('prefs-discard').hidden = true;
   $(id).showModal();
   $(id).scrollTop = 0;
   if (id === 'help') { $('help-search').value = ''; searchHelp(); showTopic('home'); }
@@ -988,7 +1019,7 @@ function wireHelp() {
 }
 
 /** A click outside the box closes the dialog, when the press began outside too (a drag that ends there does not). */
-function closeOnOutsideClick(dialog) {
+function closeOnOutsideClick(dialog, shut = () => dialog.close()) {
   const outside = (event) => {
     const box = dialog.getBoundingClientRect();
     return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
@@ -998,7 +1029,7 @@ function closeOnOutsideClick(dialog) {
   dialog.addEventListener('click', (event) => {
     const close = pressedOutside && event.detail > 0 && outside(event);      // detail 0: the keyboard, which has no place
     pressedOutside = false;
-    if (close) dialog.close();
+    if (close) shut();
   });
 }
 
@@ -1140,10 +1171,10 @@ async function start() {
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
   $('help-open').addEventListener('click', () => show('help'));
   wireHelp();
-  $('prefs-close').addEventListener('click', () => $('prefs').close());
+  $('prefs-close').addEventListener('click', closePrefs);
   for (const id of SECTIONS) $(`prefs-tab-${id}`).addEventListener('click', () => showSection(id));
   $('prefs-nav').addEventListener('keydown', onSectionKey);
-  closeOnOutsideClick($('prefs'));
+  closeOnOutsideClick($('prefs'), closePrefs);
   closeOnOutsideClick($('help'));
   restoreSession(saved.session);
   window.calc.onMenu(onMenu);

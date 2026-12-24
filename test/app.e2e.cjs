@@ -827,6 +827,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.match(await win.textContent('#prefs-said'), /unit/);
     assert.equal(await win.locator('#constants-list li').count(), 1);
     await win.click('#prefs-close');
+    await win.click('#prefs-throw');                  // what could not be added is still typed, so closing asks
     await clear();
     await type('200 + vat=');
     assert.equal(await answer(), '240');
@@ -846,6 +847,31 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await type('100 + vat=');
     assert.match(await answer(), /vat/);
     await clear();
+  });
+
+  await step('a named number typed and not added is not thrown away without asking', async () => {
+    const open = () => win.$eval('#prefs', (d) => d.open);
+    await menu('preferences');
+    await tab('constants');
+    await win.fill('#constant-name', 'vat');
+    await win.press('#constant-name', 'Escape');
+    assert.equal(await open(), true, 'Escape asks first');
+    assert.equal(await win.isVisible('#prefs-discard'), true);
+    await win.keyboard.press('Escape');
+    assert.equal(await win.isVisible('#prefs-discard'), false, 'Escape again keeps editing');
+    assert.equal(await open(), true);
+    await win.click('#prefs-close');
+    assert.equal(await win.isVisible('#prefs-discard'), true, 'so does Close');
+    await win.click('#prefs-keep');
+    assert.equal(await win.inputValue('#constant-name'), 'vat');
+    await win.mouse.click(5, 5);
+    assert.equal(await open(), true, 'and a click outside');
+    await win.click('#prefs-throw');
+    assert.equal(await open(), false);
+    await menu('preferences');
+    assert.equal(await win.inputValue('#constant-name'), '', 'thrown away');
+    await win.click('#prefs-close');
+    assert.equal(await open(), false, 'with nothing typed it just closes');
   });
 
   await step('the notes can be opened again from Help', async () => {
