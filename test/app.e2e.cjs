@@ -33,6 +33,11 @@ async function launch() {
   await win.setViewportSize({ width: 760, height: 720 });
 }
 
+// A new size, and a frame after it: the page hears that it became narrow or wide before the test goes on.
+const resize = async (width, height) => {
+  await win.setViewportSize({ width, height });
+  await win.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+};
 const sum = () => win.inputValue('#sum');
 const answer = () => win.textContent('#answer');
 const clipboard = () => app.evaluate(({ clipboard: c }) => c.readText());
@@ -420,7 +425,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
 
   await step('large text makes everything bigger, is remembered, and still fits the smallest window', async () => {
     const sizes = () => win.evaluate(() => ['body', '.key[data-insert="7"]', '#sum', '.history-item'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     const before = await sizes();
     await menu('large-text');
     await win.waitForSelector('html[data-text="large"]');
@@ -429,7 +434,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await launch();
     assert.equal(await win.getAttribute('html', 'data-text'), 'large');
     assert.equal(await win.isChecked('#large-text'), true);
-    await win.setViewportSize({ width: 340, height: 520 });
+    await resize(340, 520);
     await win.evaluate(() => { document.getElementById('history').hidden = true; });
     await win.fill('#sum', '1/7');
     await win.press('#sum', 'Enter');
@@ -442,13 +447,13 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
       assert.equal(await win.$eval(`#${dialog}`, (d) => d.scrollWidth - d.clientWidth), 0, `${dialog} ${section || ''} fits across`);
       await win.evaluate((id) => document.getElementById(id).close(), dialog);
     }
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await prefs(() => win.uncheck('#large-text'));
     assert.equal(await win.getAttribute('html', 'data-text'), 'normal');
   });
 
   await step('Preferences has sections, keeps one height, and closes on a click outside', async () => {
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await menu('preferences');
     await win.waitForSelector('#prefs[open]');
     const state = () => win.evaluate(() => ({
@@ -473,10 +478,10 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual((await state()).shown, ['prefs-pane-appearance'], 'the list goes round');
 
     // A short window: the window stays on screen, and the section scrolls.
-    await win.setViewportSize({ width: 760, height: 260 });
+    await resize(760, 260);
     assert.ok(await win.$eval('#prefs', (d) => d.getBoundingClientRect().bottom <= window.innerHeight && d.getBoundingClientRect().top >= 0), 'it stays on the screen');
     assert.ok(await win.$eval('#prefs-panes', (p) => p.scrollHeight > p.clientHeight), 'and the section scrolls');
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
 
     // Closing: a click on the dialog does not, a drag that ends outside it does not, a click outside it does, and so does Escape.
     const box = await win.$eval('#prefs', (d) => { const r = d.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
@@ -522,7 +527,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   await step('the Help Center shows one named topic at a time, searches them, and opens at its home page every time', async () => {
     const shown = () => win.$$eval('.help-pane', (panes) => panes.filter((p) => !p.hidden).map((p) => p.id.slice(10)));
     const size = () => win.$eval('#help', (d) => { const r = d.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join('x'); });
-    await win.setViewportSize({ width: 1600, height: 900 });
+    await resize(1600, 900);
     await win.click('#help-open');
     assert.deepEqual(await shown(), ['home']);
     const first = await size();
@@ -544,7 +549,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.deepEqual(await shown(), []);
     assert.equal(await win.isVisible('#help-none'), true);
     await win.click('#help-close');
-    await win.setViewportSize({ width: 340, height: 560 });
+    await resize(340, 560);
     await win.click('#help-open');
     assert.deepEqual(await shown(), ['home']);
     assert.equal(await win.isVisible('#help-nav'), false);
@@ -553,7 +558,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     for (const selector of ['#help-close', '#help-search', '#help-topic']) assert.ok(await win.isVisible(selector), selector);
     assert.equal(await win.$eval('#help', (d) => d.scrollWidth - d.clientWidth), 0, 'nothing is cut off at the side');
     await win.click('#help-close');
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
   });
 
   await step('the Theme button is in the header and opens the appearance choices', async () => {
@@ -566,24 +571,24 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   await step('dragging over the keys selects nothing, and the numbers grow with the window', async () => {
     assert.equal(await win.$eval('.key', (k) => getComputedStyle(k).userSelect), 'none');
     const size = () => win.$eval('.key.tb-primary', (k) => parseFloat(getComputedStyle(k).fontSize));
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     const usual = await size();
-    await win.setViewportSize({ width: 1900, height: 1040 });
+    await resize(1900, 1040);
     assert.ok(await size() > usual * 1.5, `${usual} to ${await size()}`);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
   });
 
   await step('History steps aside when the window is made narrow, and comes back with the room', async () => {
     await win.selectOption('#mode', 'basic');
     if (await win.isHidden('#history')) await win.click('#history-toggle');
-    await win.setViewportSize({ width: 360, height: 600 });
+    await resize(360, 600);
     await win.waitForSelector('#history', { state: 'hidden' });
     assert.ok(await win.isVisible('.key.tb-primary'), 'the keys are still there');
-    await win.setViewportSize({ width: 1600, height: 900 });
+    await resize(1600, 900);
     await win.waitForSelector('#history', { state: 'visible' });
     const [calc, pads] = await Promise.all(['.calc', '.pads'].map((s) => win.$eval(s, (el) => el.getBoundingClientRect().width)));
     assert.ok(calc - pads <= 40, `the keys use the width of a big window: ${pads} of ${calc}`);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
   });
 
   await step('a key with nothing to do says so on the screen', async () => {
@@ -604,14 +609,14 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   });
 
   await step('a narrow window keeps the history out of the way until asked', async () => {
-    await win.setViewportSize({ width: 360, height: 600 });
+    await resize(360, 600);
     await app.close();
     await launch();
-    await win.setViewportSize({ width: 360, height: 600 });
+    await resize(360, 600);
     await win.evaluate(() => { document.getElementById('history').hidden = true; });
     for (const selector of ['.key.tb-primary', '#help-open', '#sum']) assert.ok(await win.isVisible(selector), selector);
     // The smallest window the app allows still shows every key without scrolling.
-    await win.setViewportSize({ width: 340, height: 520 });
+    await resize(340, 520);
     await win.fill('#sum', '1/7');
     await win.press('#sum', 'Enter');
     assert.deepEqual(await win.$eval('.keys.basic', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
@@ -622,7 +627,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
       assert.ok(await win.$eval('#prefs', (d) => d.getBoundingClientRect().bottom <= window.innerHeight), `Preferences, ${section}, fits the narrowest window down`);
     }
     await win.evaluate(() => document.getElementById('prefs').close());
-    await win.setViewportSize({ width: 360, height: 600 });
+    await resize(360, 600);
     await win.click('#history-toggle');
     assert.ok(await win.isVisible('#history-list') || await win.isVisible('#history-note'));
     assert.ok(!(await win.isVisible('.keys.basic')));
@@ -675,11 +680,11 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   });
 
   await step('Scientific shows its keys, is remembered, and marks what it had to round', async () => {
-    await win.setViewportSize({ width: 900, height: 720 });
+    await resize(900, 720);
     assert.equal(await win.isVisible('#sci-keys'), false);
     await win.selectOption('#mode', 'scientific');
     assert.equal(await win.isVisible('#sci-keys'), true);
-    await win.setViewportSize({ width: 1100, height: 750 });
+    await resize(1100, 750);
     await press('Square root', '9');
     await enter();
     assert.equal(await answer(), '3', 'a bracket left open after a function is closed for you');
@@ -701,8 +706,8 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await app.close();
     await launch();
     assert.equal(await win.isVisible('#sci-keys'), false === await win.isVisible('#functions-toggle'), 'still scientific');
-    await win.setViewportSize({ width: 380, height: 640 });
-    if (await win.isVisible('#history')) await win.click('#history-toggle');
+    await resize(380, 640);
+    await win.waitForSelector('#history', { state: 'hidden' });      // a narrow window puts History away
     assert.equal(await win.isVisible('#sci-keys'), false, 'a narrow window folds the extra keys away');
     await win.click('#functions-toggle');
     assert.equal(await win.isVisible('#sci-keys'), true);
@@ -711,7 +716,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.isVisible('.keys.basic'), true, 'back to the digits after a function');
     await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#functions-toggle'), false);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await clear();
   });
 
@@ -751,13 +756,13 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
       return new Set(boxes.map((r) => Math.round(r.top + r.height / 2))).size === 1 && boxes.every((r) => r.right <= window.innerWidth);
     });
     for (const [width, large] of [[960, true], [760, false], [720, false], [600, false], [600, true], [340, false], [340, true]]) {
-      await win.setViewportSize({ width, height: 640 });
+      await resize(width, 640);
       await win.evaluate((on) => { if (on) document.documentElement.dataset.text = 'large'; else delete document.documentElement.dataset.text; }, large);
       assert.equal(await oneLine(), true, `the header wraps or is cut off at ${width}${large ? ' with large text' : ''}`);
     }
     await win.evaluate(() => { delete document.documentElement.dataset.text; });
-    await win.setViewportSize({ width: 380, height: 640 });
-    if (await win.isVisible('#history')) await win.click('#history-toggle');      // narrow: History covers the sum
+    await resize(380, 640);
+    await win.waitForSelector('#history', { state: 'hidden' });      // narrow: History steps aside
     await clear();
     await type('6*7=');
     assert.equal(await win.isVisible('#copy-answer'), false);
@@ -771,7 +776,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.isVisible('#copy-pop'), false);
     assert.equal(await sum(), '6*7', 'Escape closed the pop-up and left the sum');
 
-    await win.setViewportSize({ width: 1000, height: 720 });
+    await resize(1000, 720);
     if (await win.isHidden('#history')) await win.click('#history-toggle');
     const width = () => win.$eval('#history', (el) => Math.round(el.getBoundingClientRect().width));
     const was = await width();
@@ -792,15 +797,15 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     const kept = await width();
     await app.close();
     await launch();
-    await win.setViewportSize({ width: 1000, height: 720 });
+    await resize(1000, 720);
     if (await win.isHidden('#history')) await win.click('#history-toggle');      // a window that starts narrow hides it
     assert.equal(await width(), kept, 'the width is remembered');
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await clear();
   });
 
   await step('the Units screen converts, swaps, follows what is typed, and is remembered', async () => {
-    await win.setViewportSize({ width: 900, height: 720 });
+    await resize(900, 720);
     assert.equal(await win.isVisible('#units-bar'), false);
     await win.selectOption('#mode', 'units');
     assert.equal(await win.isVisible('#units-bar'), true);
@@ -831,12 +836,12 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.inputValue('#unit-to'), 'yd');
     assert.equal(await answer(), '≈ 33.3333333333 yd');
     for (const width of [340, 600]) {
-      await win.setViewportSize({ width, height: 640 });
-      if (await win.isVisible('#history') && width < 600) await win.click('#history-toggle');
+      await resize(width, 640);
+      if (width < 600) await win.waitForSelector('#history', { state: 'hidden' });
       const out = await win.$eval('#units-bar', (el) => [...el.querySelectorAll('select, button')].filter((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).length);
       assert.equal(out, 0, `the unit lists are cut off at ${width}`);
     }
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await win.selectOption('#mode', 'basic');
     await clear();
     await type('2 km in m=');
@@ -947,10 +952,10 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     assert.equal(await win.getAttribute('#money-amount', 'aria-invalid'), 'true');
     await win.fill('#money-amount', '200000');
     // At the size the window first opens at, every column of the table shows without scrolling sideways.
-    await win.setViewportSize({ width: 820, height: 660 });
+    await resize(820, 660);
     const cut = await win.$eval('.money-scroll', (el) => el.scrollWidth - el.clientWidth);
     assert.ok(cut <= 1, `the table is cut off by ${cut}px`);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
   });
 
   await step('the money screen keeps what was typed and the rounding rule after closing, and follows the number marks', async () => {
@@ -972,17 +977,17 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await prefs(() => win.selectOption('#decimal', 'point'), 'numbers');
     await win.selectOption('#money-tool', 'loan');
     assert.equal(await win.inputValue('#money-amount'), '200000');
-    await win.setViewportSize({ width: 340, height: 560 });
+    await resize(340, 560);
     const wide = await win.$eval('#money', (el) => el.scrollWidth - el.clientWidth);
     assert.ok(wide <= 1, `the money screen is ${wide}px wider than a narrow window`);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#money'), false);
     assert.equal(await win.isVisible('#sum'), true);
   });
 
   await step('the graph screen: a curve as it is typed, what is read off it, zoom, trace and the picture', async () => {
-    await win.setViewportSize({ width: 1100, height: 760 });
+    await resize(1100, 760);
     await win.selectOption('#mode', 'graph');
     assert.equal(await win.isVisible('#graph'), true);
     assert.equal(await win.isVisible('#sum'), false);
@@ -1057,11 +1062,11 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await prefs(() => win.selectOption('#decimal', 'point'), 'numbers');
     await win.click('[aria-label="Remove curve 2"]');
     assert.equal(await win.locator('#graph-curves li').count(), 1);
-    await win.setViewportSize({ width: 340, height: 560 });
+    await resize(340, 560);
     const wide = await win.$eval('#graph', (el) => el.scrollWidth - el.clientWidth);
     assert.ok(wide <= 1, `the graph screen is ${wide}px wider than a narrow window`);
     assert.ok((await win.locator('#graph-plot').boundingBox()).height > 150);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await win.selectOption('#mode', 'basic');
     assert.equal(await win.isVisible('#graph'), false);
     assert.equal(await win.textContent('#copy-sum'), 'Copy sum');
@@ -1097,10 +1102,10 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await launch();
     assert.equal(await win.inputValue('#mode'), 'steps');
     assert.equal(await win.inputValue('#steps-input'), 'x + y = 5\nx − y = 1');
-    await win.setViewportSize({ width: 340, height: 560 });
+    await resize(340, 560);
     const wide = await win.$eval('#steps', (el) => el.scrollWidth - el.clientWidth);
     assert.ok(wide <= 1, `the steps screen is ${wide}px wider than a narrow window`);
-    await win.setViewportSize({ width: 760, height: 720 });
+    await resize(760, 720);
     await win.selectOption('#steps-task', 'derivative');
     await win.fill('#steps-input', 'x^2 sin(x)');
     await win.waitForFunction(() => document.getElementById('steps-title').textContent === 'A derivative');
