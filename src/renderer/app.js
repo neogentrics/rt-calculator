@@ -8,13 +8,14 @@ import { createUserFonts } from './shared/theme/fonts-user.js';
 import { createMoneyView } from './money-view.js';
 import { createGraphView } from './graph-view.js';
 import { createStepsView } from './steps-view.js';
+import { createProgrammerView, createStatisticsView } from './pages-view.js';
 
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const MODES = ['basic', 'scientific', 'units', 'money', 'graph', 'steps'];
+const MODES = ['basic', 'scientific', 'units', 'money', 'graph', 'steps', 'programmer', 'statistics'];
 // These have a screen of their own in place of the sum box and the keys.
-const PAGES = ['money', 'graph', 'steps'];
+const PAGES = ['money', 'graph', 'steps', 'programmer', 'statistics'];
 let lookIds = [];          // the ids in looks.json, read at start: no look is named in this file
 let lists;                 // { themes, looks, fonts }: themes.json, looks.json and fonts.json
 let picker;                // the shared picker in Preferences (recon-theme 0.7)
@@ -40,6 +41,8 @@ let constants = new Map(); // the person's own named numbers, as the engine read
 let moneyView;             // the money screen (money-view.js)
 let graphView;             // the graph screen (graph-view.js)
 let stepsView;             // the steps screen (steps-view.js)
+let programmerView;        // the programmer and statistics screens (pages-view.js)
+let statisticsView;
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
@@ -121,7 +124,7 @@ const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your histo
 let kept = null;           // what was last written, so that nothing is written twice
 function keepSession() {
   if (kept === null) return;
-  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '', money: moneyView.state(), graph: graphView.state(), steps: stepsView.state() };
+  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '', money: moneyView.state(), graph: graphView.state(), steps: stepsView.state(), programmer: programmerView.state(), statistics: statisticsView.state() };
   const text = JSON.stringify(session);
   if (text === kept) return;
   kept = text;
@@ -135,6 +138,10 @@ function restoreSession(session = {}) {
   if (settings.mode === 'graph') graphView.show();
   stepsView.restore(session.steps);
   if (settings.mode === 'steps') stepsView.show();
+  programmerView.restore(session.programmer);
+  statisticsView.restore(session.statistics);
+  if (settings.mode === 'programmer') programmerView.show();
+  if (settings.mode === 'statistics') statisticsView.show();
   const got = session.memory && Calc.evaluate(session.memory, Calc.CANONICAL);
   if (got && got.ok) memory = { value: got.value, approx: got.approx };
   drawMemory();
@@ -208,6 +215,7 @@ function restyle() {
   moneyView.restyle(was, how);
   graphView.restyle(was, how);
   stepsView.restyle(was, how);
+  if (settings.mode === 'statistics') statisticsView.show();      // the list stays as pasted; it is read with the new marks
 }
 
 // ---- The display
@@ -462,7 +470,7 @@ function wireConstants() {
 
 // ---- Basic, Scientific, Units, Money, Graph and Steps
 
-const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion', money: 'Money', graph: 'Graph', steps: 'Show the work' };
+const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion', money: 'Money', graph: 'Graph', steps: 'Show the work', programmer: 'Programmer', statistics: 'Statistics' };
 
 function drawMode() {
   const scientific = settings.mode === 'scientific';
@@ -479,8 +487,12 @@ function drawMode() {
   $('graph').hidden = !graph;
   const steps = settings.mode === 'steps';
   $('steps').hidden = !steps;
+  const programmer = settings.mode === 'programmer';
+  $('programmer').hidden = !programmer;
+  const statistics = settings.mode === 'statistics';
+  $('statistics').hidden = !statistics;
   // On the money, graph and steps screens the same two buttons copy what belongs there.
-  const [one, all, popOne, popAll] = money ? ['Copy answer', 'Copy all', 'Answer', 'Everything']
+  const [one, all, popOne, popAll] = money || programmer || statistics ? ['Copy answer', 'Copy all', 'Answer', 'Everything']
     : graph ? ['Copy picture', 'Copy points', 'Picture', 'Formulas and points']
     : steps ? ['Copy answer', 'Copy steps', 'Answer', 'Every step']
     : ['Copy answer', 'Copy sum', 'Answer', 'Sum and answer'];
@@ -491,10 +503,12 @@ function drawMode() {
   if (money) moneyView.draw();
   if (graph) graphView?.show();
   if (steps) stepsView?.show();
+  if (programmer) programmerView?.show();
+  if (statistics) statisticsView?.show();
 }
 
 /** Where typing goes: the sum, or on the money screen its first box. */
-const focusMain = () => ({ money: moneyView, graph: graphView, steps: stepsView }[settings.mode] || input).focus();
+const focusMain = () => ({ money: moneyView, graph: graphView, steps: stepsView, programmer: programmerView, statistics: statisticsView }[settings.mode] || input).focus();
 
 function setMode(mode) {
   settings.mode = MODES.includes(mode) ? mode : 'basic';
@@ -548,6 +562,8 @@ const ACTIONS = {
 async function copy(whole) {
   if (settings.mode === 'graph') { copyGraph(whole); return; }
   if (settings.mode === 'steps') { copySteps(whole); return; }
+  if (settings.mode === 'programmer') { copyPage(programmerView, whole); return; }
+  if (settings.mode === 'statistics') { copyPage(statisticsView, whole); return; }
   const money = settings.mode === 'money';
   let text = money ? moneyView.copyText(whole) : null;
   if (!money && result) {
@@ -572,6 +588,17 @@ async function copyGraph(whole) {
     if (whole) await window.calc.copy(got);
     else await window.calc.copyPicture(got);
     say(whole ? 'Copied the formulas and points.' : 'Copied the picture.');
+  } catch (err) {
+    failed('It could not be copied')(err);
+  }
+}
+
+async function copyPage(view, whole) {
+  const text = view.copyText(whole);
+  if (text === null) { say('There is no answer to copy yet.'); return; }
+  try {
+    await window.calc.copy(text);
+    say(whole ? 'Copied everything.' : 'Copied the figure.');
   } catch (err) {
     failed('It could not be copied')(err);
   }
@@ -1041,6 +1068,8 @@ async function start() {
     say,
   });
   stepsView = createStepsView({ how: () => how, constants: () => constants, onChange: keepSession });
+  programmerView = createProgrammerView({ onChange: keepSession });
+  statisticsView = createStatisticsView({ how: () => how, onChange: keepSession });
   showSection(prefsSection);
   apply(list);
   for (const name of ['decimal', 'thousands']) {

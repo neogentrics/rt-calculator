@@ -4,6 +4,17 @@
 
 Nothing yet.
 
+## [1.10.0] - 2026-12-23
+
+### In short
+
+- **Programmer mode:** whole numbers in decimal, hex, octal and binary, with bit operations.
+- **Statistics:** paste a list for the mean, median, spread and more, or pairs for a line of best fit.
+
+### Changes
+
+- Added: Programmer and Statistics in the list at the top left and in the View menu.
+
 ## [1.9.0] - 2026-12-23
 
 ### In short
