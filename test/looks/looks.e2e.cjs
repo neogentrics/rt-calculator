@@ -237,13 +237,19 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
         // The colour that's really painted: icons by their stroke, text by its colour, through every level of opacity above.
         const icon = !hasText && el.querySelector('svg');
         // An empty box shows its placeholder, which has a colour of its own.
-        let fg = rgba(icon ? getComputedStyle(icon).stroke : el.matches('input[placeholder]') && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
+        let fg = rgba(icon ? getComputedStyle(icon).stroke : el.matches('input[placeholder], textarea[placeholder]') && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
         let alpha = fg[3];
         for (let e = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
         const need = 4.5 + margin;     // large text too: the roadmap asks 4.7:1 or more of every screen
         // Where the words (or the icon) are: the boxes of their text, not the whole control, which can hold a menu or a rim.
         const boxes = [];
         if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
+        else if (el.matches('textarea')) {
+          // Where its words are: inside the border and padding. The resize grip in the corner is not behind any of them.
+          const b = el.getBoundingClientRect();
+          const [t, rt, bm, l] = ['top', 'right', 'bottom', 'left'].map((side) => parseFloat(cs.getPropertyValue(`padding-${side}`)) + parseFloat(cs.getPropertyValue(`border-${side}-width`)));
+          boxes.push(new DOMRect(b.left + l, b.top + t, b.width - l - rt - 16, b.height - t - bm));
+        }
         else {
           const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           for (let n = walk.nextNode(); n; n = walk.nextNode()) {
