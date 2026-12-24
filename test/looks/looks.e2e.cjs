@@ -45,17 +45,34 @@ const SCREENS = {
   money: { 'money labels': '.money-form label', 'money boxes': '#money-fields input, #money-fields select, #money-tool, #money-rounding', 'money results': '.money-line dt, .money-line dd', 'money said': '#money-said', 'money notes': '#money-notes p', 'money toolbar': '.toolbar button' },
   moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
   moneyError: { 'money error': '#money-wait' },
+  graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
   helpEnd: { 'help notes': '#help .hint', 'help links': '#help .help-link', 'help close': '#help-close' },
 };
 
 /** Put sample words on a screen, the way the app writes them. */
-function fill(screen) {
+async function fill(screen) {
   const $ = (id) => document.getElementById(id);
   const error = screen === 'error';
   const sci = screen === 'scientific';
   const money = screen.startsWith('money');
+  const graph = screen === 'graph';
+  if (graph) {
+    if ($('mode').value !== 'graph') { $('mode').value = 'graph'; $('mode').dispatchEvent(new Event('change')); }
+    document.documentElement.dataset.mode = 'graph';
+    if (document.querySelectorAll('#graph-curves li').length < 2) $('graph-add').click();
+    for (const [id, value] of [['graph-formula-0', 'x^2 - 4'], ['graph-formula-1', 'x +']]) {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event('input'));
+    }
+    await new Promise((done) => setTimeout(done, 400));
+    $('graph-readout').textContent = 'Curve 1: (0, −4)';
+    $('graph-said').textContent = 'Copied the picture.';
+    document.activeElement?.blur();
+    return;
+  }
+  if ($('mode').value === 'graph') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
