@@ -972,7 +972,11 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
 
     await win.click('#copy-answer');
     await win.waitForFunction(() => /Copied the picture/.test(document.getElementById('graph-said').textContent));
-    const size = await app.evaluate(({ clipboard: c }) => c.readImage().getSize());
+    const size = await app.evaluate(async ({ clipboard: c, nativeImage }) => {
+      const [item] = await c.read();
+      const png = await item.getType('image/png');
+      return nativeImage.createFromBuffer(Buffer.from(await png.arrayBuffer())).getSize();
+    });
     assert.equal(size.width, 1600);
     await win.click('#copy-sum');
     await win.waitForFunction(() => /formulas and points/.test(document.getElementById('graph-said').textContent));

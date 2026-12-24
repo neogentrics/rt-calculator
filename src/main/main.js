@@ -7,7 +7,7 @@
 // (updates.allowRequest and updates.RESOLVER_RULES) and still refuse everything a page asks for.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, screen, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -188,7 +188,7 @@ function open() {
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
   ipcMain.handle('save-table', saveTable);
   ipcMain.handle('save-picture', savePicture);
-  ipcMain.handle('copy-picture', (event, url) => clipboard.writeImage(nativeImage.createFromBuffer(pictureBytes(url))));
+  ipcMain.handle('copy-picture', (event, url) => clipboard.write([new ClipboardItem({ 'image/png': new Blob([pictureBytes(url)], { type: 'image/png' }) })]));
   ipcMain.handle('whats-new', (event, asked) => notes.since(asked === true));
   ipcMain.handle('open-changelog', () => shell.openExternal(whatsNew.PAGE).then(() => true, () => false));
   // The updater. It checks only when the setting is on (the shared updater's own scheduled checks are held back in
