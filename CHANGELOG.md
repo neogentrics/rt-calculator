@@ -17,6 +17,7 @@ Nothing yet.
 - Added: a **Money** screen. Loans and mortgages (monthly payment, total interest, the schedule, extra payments each month or once), savings with monthly amounts, percent change, discount, tip, sales tax added or included, splitting a bill to the cent, and unit price.
 - Added: a month-by-month table, with **Copy the table** and **Save as CSV**.
 - Added: the rounding rule, half up or bank rounding. What is typed in the boxes is kept when you close.
+- Changed: **Preferences** is as large as Help, so there is much less scrolling in it.
 - Changed: **What's new** is now the same window the other Recon Towers apps use (recon-core v0.10.0).
 
 ## [1.3.0] - 2026-12-23
