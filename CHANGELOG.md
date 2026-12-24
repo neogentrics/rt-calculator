@@ -8,7 +8,8 @@ Nothing yet.
 
 ### In short
 
-- Preferences asks before it throws away a named number you typed and did not add.
+- **Named numbers:** Preferences asks before it throws away a name or number you typed and did not add.
+- **Mac files:** they join each release a little after the Windows and Linux ones.
 
 ### Changes
 
