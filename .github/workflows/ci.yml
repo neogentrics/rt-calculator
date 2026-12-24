@@ -275,5 +275,9 @@ jobs:
           (cd dist && sha256sum *.exe *.AppImage *.deb *.rpm *.tar.gz *.dmg > SHA256SUMS.txt)
           cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
+          # Releases built side by side can finish in any order. Only the highest version is marked Latest, which is the
+          # one installed copies are offered.
+          highest=$( { gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName'; echo "$GITHUB_REF_NAME"; } | sort -V | tail -1 )
+          [ -z "$pre" ] && [ "$highest" != "$GITHUB_REF_NAME" ] && pre="--latest=false"
           gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.blockmap dist/latest.yml dist/latest-linux.yml dist/*.AppImage dist/*.deb dist/*.rpm dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
             --title "RT Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
