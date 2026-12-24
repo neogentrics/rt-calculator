@@ -31,6 +31,7 @@
     <option value="scientific">Scientific</option>
     <option value="units">Units</option>
     <option value="money">Money</option>
+    <option value="graph">Graph</option>
   </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
@@ -145,6 +146,34 @@
       </div>
     </div>
   </section>
+  <section class="graph" id="graph" aria-label="Graph" hidden>
+    <div class="graph-side page">
+      <h2>Formulas</h2>
+      <ol id="graph-curves"></ol>
+      <button type="button" class="tb-btn" id="graph-add">Add a curve</button>
+      <p class="graph-angle"><label for="graph-angle">Angles for sin, cos and tan</label> <select id="graph-angle"><option value="rad">Radians</option><option value="deg">Degrees</option></select></p>
+      <h2 id="graph-points-title">Points</h2>
+      <p class="hint" id="graph-points-note"></p>
+      <ul id="graph-points" aria-labelledby="graph-points-title"></ul>
+      <h2>In words</h2>
+      <div id="graph-words"></div>
+    </div>
+    <div class="graph-main page" id="graph-main">
+      <div class="actions" role="group" aria-label="The view">
+        <button type="button" class="tb-btn" id="graph-in" aria-label="Zoom in" title="Zoom in (+)">＋</button>
+        <button type="button" class="tb-btn" id="graph-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+        <button type="button" class="tb-btn" id="graph-fit" title="Fit the height to the curves (F)">Fit height</button>
+        <button type="button" class="tb-btn" id="graph-square" title="One unit as long up as across">Equal units</button>
+        <button type="button" class="tb-btn" id="graph-reset" title="Back to the start (0)">Reset</button>
+        <button type="button" class="tb-btn" id="graph-trace" aria-pressed="false" title="Follow a curve (T)">Trace</button>
+        <button type="button" class="tb-btn" id="graph-save">Save picture…</button>
+      </div>
+      <canvas id="graph-plot" tabindex="0" role="application" aria-label="Graph, empty." aria-describedby="graph-keys"></canvas>
+      <p class="sr-only" id="graph-keys">Arrow keys move the graph, plus and minus zoom, 0 goes back to the start, F fits the height, and T follows a curve.</p>
+      <p class="graph-status"><span id="graph-readout"></span><span id="graph-said" role="status"></span></p>
+      <p id="graph-spoken" class="sr-only" role="status"></p>
+    </div>
+  </section>
   <div id="history-grip" role="separator" aria-orientation="vertical" aria-label="History width" aria-controls="history" tabindex="0" title="Drag, or use the arrow keys"></div>
   <aside class="sidebar history" id="history" aria-labelledby="history-title">
     <h2 id="history-title">History</h2>
@@ -256,12 +285,13 @@
       <button type="button" role="tab" id="help-tab-units" aria-controls="help-pane-units">Unit conversion</button>
       <button type="button" role="tab" id="help-tab-numbers" aria-controls="help-pane-numbers">My numbers</button>
       <button type="button" role="tab" id="help-tab-money" aria-controls="help-pane-money">Money</button>
+      <button type="button" role="tab" id="help-tab-graphs" aria-controls="help-pane-graphs">Graphs</button>
       <button type="button" role="tab" id="help-tab-history" aria-controls="help-pane-history">History and memory</button>
       <button type="button" role="tab" id="help-tab-looks" aria-controls="help-pane-looks">Themes and settings</button>
       <button type="button" role="tab" id="help-tab-updates" aria-controls="help-pane-updates">Updates</button>
       <button type="button" role="tab" id="help-tab-privacy" aria-controls="help-pane-privacy">Your sums and your privacy</button>
     </div>
-    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="money">Money</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
+    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="money">Money</option><option value="graphs">Graphs</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
     <div class="help-page" id="help-page">
       <section class="help-pane" id="help-pane-home" role="tabpanel" aria-labelledby="help-tab-home">
         <h3>New here?</h3>
@@ -359,6 +389,19 @@
         <p class="hint"><b>Copy answer</b> copies the main figure and <b>Copy all</b> copies what you typed with the results. A month-by-month table can be copied, or saved as a CSV file.</p>
         <p class="hint">These are estimates from what you type. A lender or a bank may count days, fees and rounding differently, so check their own figures before deciding anything.</p>
       </section>
+      <section class="help-pane" id="help-pane-graphs" role="tabpanel" aria-labelledby="help-tab-graphs" hidden>
+        <h3>Graphs</h3>
+        <p class="hint">Choose <b>Graph</b> in the list at the top left and type a formula with x, such as <b>x² − 4</b> or <b>sin(x) ÷ x</b>. The curve draws as you type. <b>Add a curve</b> draws up to six together, each with its own kind of line.</p>
+        <dl>
+          <dt>Move and zoom</dt><dd>Drag the graph and turn the mouse wheel over it. With the graph selected, the arrow keys move it and + and − zoom.</dd>
+          <dt>Fit height (F)</dt><dd>Stretches up or down so the curves can be seen. <b>Equal units</b> undoes it.</dd>
+          <dt>Trace (T)</dt><dd>A point follows a curve: move the mouse along it, or use the left and right arrows; up and down change curve.</dd>
+          <dt>Points</dt><dd>Where each curve crosses zero, its high and low points, and where curves cross. Choose one to mark it.</dd>
+          <dt>In words</dt><dd>What each curve does from left to right.</dd>
+          <dt>Picture</dt><dd><b>Copy picture</b> at the top, or <b>Save picture</b> for a PNG file with the formulas under it.</dd>
+        </dl>
+        <p class="hint">A curve and its points are worked out to about six figures, so they are marked <b>about</b>: put a value into <b>Scientific</b> for an exact answer. A formula can use your own named numbers. Angles for sin, cos and tan are in radians unless you choose degrees.</p>
+      </section>
       <section class="help-pane" id="help-pane-history" role="tabpanel" aria-labelledby="help-tab-history" hidden>
         <h3>History and memory</h3>
         <p class="hint">Each sum you work out is listed in History. Click one to bring it back. <b>Clear history</b> empties the list, and unticking <b>Keep history</b> stops new sums being saved.</p>
@@ -395,6 +438,7 @@
 <script src="units.js"></script>
 <script src="engine.js"></script>
 <script src="money.js"></script>
+<script src="graph-math.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>
 <script src="core/update-notice/update-notice.js"></script>

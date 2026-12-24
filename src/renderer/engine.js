@@ -88,6 +88,7 @@
 
   const SIGNS = { '+': '+', '-': '-', '−': '-', '–': '-', '*': '*', '×': '*', '·': '*', x: '*', X: '*', '/': '/', '÷': '/', '%': '%', '(': '(', ')': ')', '^': '^', '!': '!', '≈': '≈' };
   const FUNCTION = /^(asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log|ln)(?![a-z])/i;
+  const FUNCTION_X = /^(asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log|ln)(?![a-wyz])/i;      // “sinx” is sin of x, unbracketed
 
   function number(whole, exponent, decimal, ungroup) {
     const [int, frac = ''] = whole.replace(ungroup, '').split(decimal);
@@ -104,7 +105,8 @@
 
   const WORD = /^\p{L}[\p{L}\p{N}_]*/u;
 
-  function tokens(text, how, own = null) {
+  /** `variable`: the sum is a formula in x (graphs), so x is that and not a times sign. */
+  function tokens(text, how, own = null, variable = false) {
     const { mark, number: NUMBER, ungroup } = patterns(how);
     const grouping = how.decimal === ','
       ? 'Points can only group thousands, as in 1.000. Use a comma for decimals.'
@@ -124,6 +126,7 @@
         push('number', found[0].length, { value: number(found[1], found[3], how.decimal, ungroup) });
         continue;
       }
+      if (variable && (rest[0] === 'x' || rest[0] === 'X')) { push('var', 1); continue; }
       const word = own && WORD.exec(rest);
       const mine = word && own.get(word[0].toLowerCase());
       if (mine) {
@@ -131,7 +134,7 @@
         if (mine.percent) out.push({ type: '%', text: '%' });
         continue;
       }
-      const name = FUNCTION.exec(rest);
+      const name = (variable ? FUNCTION_X : FUNCTION).exec(rest);
       if (name) { push('function', name[0].length, { name: name[0].toLowerCase() }); continue; }
       const constant = /^(π|pi(?![a-z])|e(?![a-z]))/i.exec(rest);
       if (constant) { push('constant', constant[0].length, { name: /^e/i.test(constant[0]) ? 'e' : 'π' }); continue; }
@@ -677,7 +680,7 @@
   /** Does the sum use an angle, so that degrees or radians changes what it means? */
   const usesAngle = (text) => /(sin|cos|tan)(?![a-z])/i.test(text.replace(/(sin|cos|tan)h/gi, '').replace(/a(sinh|cosh|tanh)/gi, ''));
 
-  const api = { evaluate, format, literal, toggleSign, restyle, style, usesAngle, nameError, readConstants, expand, MAX_CONSTANTS, CANONICAL };
+  const api = { evaluate, format, literal, toggleSign, restyle, style, usesAngle, nameError, readConstants, expand, MAX_CONSTANTS, CANONICAL, tokens, SumError };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Calc = api;
 }(this));

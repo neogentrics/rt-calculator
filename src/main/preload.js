@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('calc', {
   importSettings: () => ipcRenderer.invoke('import-settings'),
   copy: (text) => ipcRenderer.invoke('copy', text),
   saveTable: (name, text) => ipcRenderer.invoke('save-table', String(name), String(text)),
+  copyPicture: (url) => ipcRenderer.invoke('copy-picture', String(url)),
+  savePicture: (url) => ipcRenderer.invoke('save-picture', String(url)),
   checkUpdate: (asked) => ipcRenderer.invoke('update-check', asked === true),
   updateState: () => ipcRenderer.invoke('update-state'),
   installUpdate: () => ipcRenderer.invoke('update-install'),

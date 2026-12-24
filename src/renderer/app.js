@@ -6,11 +6,12 @@
 import { mountPicker, applyChoice } from './shared/theme/picker.js';
 import { createUserFonts } from './shared/theme/fonts-user.js';
 import { createMoneyView } from './money-view.js';
+import { createGraphView } from './graph-view.js';
 
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const MODES = ['basic', 'scientific', 'units', 'money'];
+const MODES = ['basic', 'scientific', 'units', 'money', 'graph'];
 let lookIds = [];          // the ids in looks.json, read at start: no look is named in this file
 let lists;                 // { themes, looks, fonts }: themes.json, looks.json and fonts.json
 let picker;                // the shared picker in Preferences (recon-theme 0.7)
@@ -34,6 +35,7 @@ let approx = false;        // that value was worked out to many digits, not exac
 let unit = null;           // the unit that value is in, after a conversion
 let constants = new Map(); // the person's own named numbers, as the engine reads them
 let moneyView;             // the money screen (money-view.js)
+let graphView;             // the graph screen (graph-view.js)
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
@@ -51,6 +53,7 @@ function applyLook(list) {
   root.toggleAttribute('data-flat', Boolean(theme.flat));      // High Contrast: the keys are outlined, not filled
   // applyChoice sets the theme, tone, finish, Crystal's blue version and the typeface. High Contrast takes no finish.
   applyChoice(root, { theme: theme.id, look: theme.flat ? 'solid' : settings.look, crystal: settings.crystal, font: settings.font }, lists, userFonts);
+  graphView?.paint();        // its colours are the theme's
 }
 
 /** Each choice from `raw` that makes sense, and otherwise the one in `current`. Used for the saved file and imports. */
@@ -79,6 +82,7 @@ function clean(raw, current, list) {
     rounding: one(raw.rounding, Object.keys(Money.RULES), current.rounding),
     constants: Array.isArray(raw.constants) ? cleanConstants(raw.constants) : current.constants,
     angle: one(raw.angle, ['deg', 'rad'], current.angle),
+    graphAngle: one(raw.graphAngle, ['deg', 'rad'], current.graphAngle),
     // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
     updateCheck: flag(raw.updateCheck, current.updateCheck),
   };
@@ -111,7 +115,7 @@ const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your histo
 let kept = null;           // what was last written, so that nothing is written twice
 function keepSession() {
   if (kept === null) return;
-  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '', money: moneyView.state() };
+  const session = { sum: input.value, answered: Boolean(result), memory: memory ? Calc.literal(memory.value, Calc.CANONICAL, memory.approx) : '', money: moneyView.state(), graph: graphView.state() };
   const text = JSON.stringify(session);
   if (text === kept) return;
   kept = text;
@@ -121,6 +125,8 @@ function keepSession() {
 function restoreSession(session = {}) {
   moneyView.restore(session.money);
   if (settings.mode === 'money') moneyView.draw();
+  graphView.restore(session.graph);
+  if (settings.mode === 'graph') graphView.show();
   const got = session.memory && Calc.evaluate(session.memory, Calc.CANONICAL);
   if (got && got.ok) memory = { value: got.value, approx: got.approx };
   drawMemory();
@@ -139,7 +145,7 @@ const readKept = (entry) => (entry.startsWith(RAD) ? { sum: entry.slice(RAD.leng
 let saidTimer;
 function say(text) {
   clearTimeout(saidTimer);
-  const place = $(settings?.mode === 'money' ? 'money-said' : 'said');
+  const place = $({ money: 'money-said', graph: 'graph-said' }[settings?.mode] || 'said');
   place.textContent = text;
   saidTimer = setTimeout(() => { place.textContent = ''; }, 4000);
 }
@@ -192,6 +198,7 @@ function restyle() {
   drawHistory();
   drawConstants();
   moneyView.restyle(was, how);
+  graphView.restyle(was, how);
 }
 
 // ---- The display
@@ -414,6 +421,7 @@ function setConstants(list) {
   // The answer on screen may have used a number that changed.
   if (result) { forget(); work(); }
   if (settings.mode === 'money') moneyView.draw();
+  graphView.refresh();
 }
 
 function addConstant() {
@@ -442,9 +450,9 @@ function wireConstants() {
   });
 }
 
-// ---- Basic, Scientific, Units and Money
+// ---- Basic, Scientific, Units, Money and Graph
 
-const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion', money: 'Money' };
+const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 'Unit conversion', money: 'Money', graph: 'Graph' };
 
 function drawMode() {
   const scientific = settings.mode === 'scientific';
@@ -457,14 +465,22 @@ function drawMode() {
   drawAngle();
   const money = settings.mode === 'money';
   $('money').hidden = !money;
-  // On the money screen the same two buttons copy the main figure, or everything.
-  $('copy-sum').textContent = money ? 'Copy all' : 'Copy sum';
-  $('pop-sum').textContent = money ? 'Everything' : 'Sum and answer';
+  const graph = settings.mode === 'graph';
+  $('graph').hidden = !graph;
+  // On the money and graph screens the same two buttons copy what belongs there.
+  const [one, all, popOne, popAll] = money ? ['Copy answer', 'Copy all', 'Answer', 'Everything']
+    : graph ? ['Copy picture', 'Copy points', 'Picture', 'Formulas and points']
+    : ['Copy answer', 'Copy sum', 'Answer', 'Sum and answer'];
+  $('copy-answer').textContent = one;
+  $('copy-sum').textContent = all;
+  $('pop-answer').textContent = popOne;
+  $('pop-sum').textContent = popAll;
   if (money) moneyView.draw();
+  if (graph) graphView?.show();
 }
 
 /** Where typing goes: the sum, or on the money screen its first box. */
-const focusMain = () => (settings.mode === 'money' ? moneyView.focus() : input.focus());
+const focusMain = () => (settings.mode === 'money' ? moneyView.focus() : settings.mode === 'graph' ? graphView.focus() : input.focus());
 
 function setMode(mode) {
   settings.mode = MODES.includes(mode) ? mode : 'basic';
@@ -516,6 +532,7 @@ const ACTIONS = {
 // ---- Copy: what was shown, to the last digit
 
 async function copy(whole) {
+  if (settings.mode === 'graph') { copyGraph(whole); return; }
   const money = settings.mode === 'money';
   let text = money ? moneyView.copyText(whole) : null;
   if (!money && result) {
@@ -527,6 +544,19 @@ async function copy(whole) {
   try {
     await window.calc.copy(text);
     say(money ? (whole ? 'Copied everything.' : 'Copied the figure.') : whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
+  } catch (err) {
+    failed('It could not be copied')(err);
+  }
+}
+
+/** On the graph screen: the picture, or with `whole` the formulas and the points as text. */
+async function copyGraph(whole) {
+  const got = whole ? graphView.copyText() : graphView.picture();
+  if (!got) { say('There is no curve to copy yet.'); return; }
+  try {
+    if (whole) await window.calc.copy(got);
+    else await window.calc.copyPicture(got);
+    say(whole ? 'Copied the formulas and points.' : 'Copied the picture.');
   } catch (err) {
     failed('It could not be copied')(err);
   }
@@ -628,7 +658,7 @@ function onKey(event) {
   const { key } = event;
   const command = event.ctrlKey || event.metaKey;
   const on = event.target;
-  if (settings.mode === 'money') {      // the sum's keys mean nothing here: only copying is the app's, the rest is the box's
+  if (settings.mode === 'money' || settings.mode === 'graph') {      // the sum's keys mean nothing here: only copying is the app's, the rest is the box's
     const chosen = on.selectionStart !== on.selectionEnd || String(getSelection()) !== '';
     if (command && !event.altKey && key.toLowerCase() === 'c' && (event.shiftKey || !chosen)) { event.preventDefault(); copy(event.shiftKey); }
     return;
@@ -948,7 +978,7 @@ async function start() {
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', historyWidth: 0,
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', graphAngle: 'rad', historyWidth: 0,
     unitFrom: 'km', unitTo: 'mi', constants: [], rounding: 'half-up',
   };
   settings = clean(was, first, list);
@@ -971,6 +1001,14 @@ async function start() {
     constants: () => constants,
     rounding: () => settings.rounding,
     onRounding: (rule) => { settings.rounding = rule; saveSettings(); },
+    onChange: keepSession,
+    say,
+  });
+  graphView = createGraphView({
+    how: () => how,
+    constants: () => constants,
+    angle: () => settings.graphAngle,
+    onAngle: (choice) => { settings.graphAngle = choice === 'deg' ? 'deg' : 'rad'; saveSettings(); },
     onChange: keepSession,
     say,
   });
