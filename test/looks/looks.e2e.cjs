@@ -247,7 +247,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
         else {
           const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-            if (!n.textContent.trim() || n.parentElement.closest('select, option')) continue;
+            if (!n.textContent.trim() || n.parentElement.closest('select, option, .sr-only')) continue;      // .sr-only is heard, not seen
             const range = document.createRange();
             range.selectNodeContents(n);
             boxes.push(...range.getClientRects());
