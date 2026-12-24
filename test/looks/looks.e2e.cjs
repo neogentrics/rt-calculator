@@ -42,7 +42,7 @@ const SCREENS = {
   prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'picker headings': '#prefs-pane-appearance .rt-sec h3', 'picker group names': '#prefs-pane-appearance .rt-group', 'picker choices': '#prefs-pane-appearance .rt-name', 'picker notes': '#prefs-pane-appearance .rt-note, #prefs-pane-appearance .rt-blurb', 'preferences close': '#prefs-close' },
   prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
   prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
-  prefsConstants: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-constants h3', 'section note': '#prefs-pane-constants .hint', 'named numbers': '#constants-list span', 'remove': '#constants-list button', 'name and number': '#prefs-pane-constants label', 'name and number boxes': '#prefs-pane-constants input', 'add': '#constant-add' },
+  prefsConstants: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-constants h3', 'section note': '#prefs-pane-constants .hint', 'named numbers': '#constants-list span', 'remove': '#constants-list button', 'name and number': '#prefs-pane-constants label', 'name and number boxes': '#prefs-pane-constants input', 'add': '#constant-add', 'the question before closing': '#prefs-discard-text', 'its answers': '#prefs-discard button' },
   whatsNew: { 'notes heading': '#whatsNewTitle, #whatsNewIn', 'version': '#whatsNew h3', 'points': '.wn-points strong, .wn-points span', 'every change': '.wn-full li', 'notes buttons': '#whatsNew button' },
   money: { 'money labels': '.money-form label', 'money boxes': '#money-fields input, #money-fields select, #money-tool, #money-rounding', 'money results': '.money-line dt, .money-line dd', 'money said': '#money-said', 'money notes': '#money-notes p', 'money toolbar': '.toolbar button' },
   moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
@@ -158,6 +158,7 @@ async function fill(screen) {
     li.append(el('span', 'vat = 20%'), el('button', 'Remove', 'tb-btn'));
     $('constants-list').replaceChildren(li);
     $('constants-none').hidden = true;
+    $('prefs-discard').hidden = false;
   }
   if (screen === 'whatsNew') {
     const points = el('ul', '', 'wn-points');

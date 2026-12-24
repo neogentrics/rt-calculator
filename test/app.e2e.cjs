@@ -848,6 +848,31 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await clear();
   });
 
+  await step('a named number typed and not added is not thrown away without asking', async () => {
+    const open = () => win.$eval('#prefs', (d) => d.open);
+    await menu('preferences');
+    await tab('constants');
+    await win.fill('#constant-name', 'vat');
+    await win.press('#constant-name', 'Escape');
+    assert.equal(await open(), true, 'Escape asks first');
+    assert.equal(await win.isVisible('#prefs-discard'), true);
+    await win.keyboard.press('Escape');
+    assert.equal(await win.isVisible('#prefs-discard'), false, 'Escape again keeps editing');
+    assert.equal(await open(), true);
+    await win.click('#prefs-close');
+    assert.equal(await win.isVisible('#prefs-discard'), true, 'so does Close');
+    await win.click('#prefs-keep');
+    assert.equal(await win.inputValue('#constant-name'), 'vat');
+    await win.mouse.click(5, 5);
+    assert.equal(await open(), true, 'and a click outside');
+    await win.click('#prefs-throw');
+    assert.equal(await open(), false);
+    await menu('preferences');
+    assert.equal(await win.inputValue('#constant-name'), '', 'thrown away');
+    await win.click('#prefs-close');
+    assert.equal(await open(), false, 'with nothing typed it just closes');
+  });
+
   await step('the notes can be opened again from Help', async () => {
     await win.click('#help-open');
     await win.click('#help-whats-new');

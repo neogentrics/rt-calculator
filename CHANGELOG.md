@@ -4,6 +4,17 @@
 
 Nothing yet.
 
+## [1.11.1] - 2026-12-24
+
+### In short
+
+- Preferences asks before it throws away a named number you typed and did not add.
+
+### Changes
+
+- Fixed: Escape, Close and a click outside Preferences ask "Keep editing" or "Throw away" when a name or number is typed.
+- Changed: the Mac files are added to a release when they are ready, so a release does not wait for them.
+
 ## [1.11.0] - 2026-12-23
 
 ### In short
