@@ -130,6 +130,14 @@
       <p class="money-tool"><label for="money-tool">Work out</label> <select id="money-tool"></select></p>
       <div class="money-fields" id="money-fields"></div>
       <p class="money-tool"><label for="money-rounding">Rounding</label> <select id="money-rounding"></select></p>
+      <div id="money-rates" hidden>
+        <p class="hint" id="money-rates-text" role="status"></p>
+        <div class="actions">
+          <button type="button" class="tb-btn" id="money-rates-on">Turn on currency rates</button>
+          <button type="button" class="tb-btn" id="money-rates-update">Update now</button>
+          <button type="button" class="tb-btn" id="money-rates-off">Turn off and delete the list</button>
+        </div>
+      </div>
     </div>
     <div class="money-results page">
       <p class="money-wait" id="money-wait"></p>
@@ -409,6 +417,7 @@
           <dt>Discount, Tip, Sales tax</dt><dd>What you pay. Sales tax can be added, or taken out of a price that includes it.</dd>
           <dt>Split a bill</dt><dd>Who pays what, to the cent.</dd>
           <dt>Unit price</dt><dd>Which of two is cheaper.</dd>
+          <dt>Currency</dt><dd>Off until you choose <b>Turn on currency rates</b>. It then fetches the European Central Bank’s daily rates, shows their date, and works offline from that list until the next one. <b>Turn off and delete the list</b> stops it. The rates are for information: a bank or a card uses its own.</dd>
         </dl>
         <p class="hint">Money is rounded to the cent. Choose under <b>Rounding</b> whether half a cent goes up, or to the even cent (bank rounding).</p>
         <p class="hint"><b>Copy answer</b> copies the main figure and <b>Copy all</b> copies what you typed with the results. A month-by-month table can be copied, or saved as a CSV file.</p>
@@ -462,7 +471,7 @@
       </section>
       <section class="help-pane" id="help-pane-privacy" role="tabpanel" aria-labelledby="help-tab-privacy" hidden>
         <h3>Your sums and your privacy</h3>
-        <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes: it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub.</p>
+        <p class="hint">This calculator sends nothing you type anywhere. It goes online for only two things, both off until you say yes. The update check asks GitHub for the list of versions, and an installed copy that can replace itself downloads the new version from GitHub. Currency rates (Money, Currency) ask one address, <b>https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml</b>, the European Central Bank’s daily list; the last list is kept on this computer until you delete it.</p>
         <p class="hint">Your history and settings stay in a folder on this computer, and so do the sum you are typing, the memory, what is typed on the Money screen and the formulas on the Graph screen and what is in the Steps box.</p>
       </section>
       <p class="hint" id="help-none" role="status" hidden>No guide mentions that.</p>

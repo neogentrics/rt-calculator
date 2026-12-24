@@ -23,6 +23,10 @@
   const box = (id, label, type, more = {}) => ({ id, label, type, ...more });
   const length = [box('length', 'Length', 'months'), box('unit', 'Counted in', 'choice', { choices: [['years', 'Years'], ['months', 'Months']] })];
 
+  // Money without cents. The list of rates says which currencies there are.
+  const WHOLE = new Set(['JPY', 'KRW', 'ISK']);
+  const currency = (id, label, first) => box(id, label, 'choice', { list: 'currencies', first, choices: [[first, first]] });
+
   const TOOLS = [
     { id: 'loan', label: 'Loan or mortgage', fields: [
       box('amount', 'Amount borrowed', 'money'), box('rate', 'Interest rate a year (%)', 'percent'), ...length,
@@ -46,6 +50,7 @@
       box('price', 'Price', 'money'), box('amount', 'How much you get', 'quantity'),
       box('price2', 'Second price', 'money', { optional: true }), box('amount2', 'How much you get for it', 'quantity', { optional: true }),
     ] },
+    { id: 'currency', label: 'Currency', fields: [box('amount', 'Amount', 'money'), currency('from', 'From', 'USD'), currency('to', 'To', 'EUR')] },
   ];
 
   const tool = (id) => TOOLS.find((t) => t.id === id) || TOOLS[0];
@@ -83,12 +88,13 @@
   };
 
   /** The boxes of a tool as values. An empty box that may be empty is null; a needed one is listed as missing. */
-  function read(t, texts, how, constants) {
+  function read(t, texts, how, constants, rates) {
     const values = {};
     const missing = [];
     for (const field of t.fields) {
       const text = String(texts?.[field.id] ?? '').trim();
       if (field.type === 'choice') {
+        if (field.list) { values[field.id] = rates?.rates[text] ? text : field.first; continue; }
         values[field.id] = field.choices.some(([id]) => id === text) ? text : field.choices[0][0];
         continue;
       }
@@ -270,6 +276,21 @@
       if (!tip.isZero()) lines.push(['of which tip', money(tip)]);
       return { lines, main: more ? high : low };
     },
+    currency(v, { rates, rule, how }) {
+      const { from, to } = v;
+      const per = (code) => new D(rates.rates[code]);
+      const exact = v.amount.times(per(to)).div(per(from));
+      const places = WHOLE.has(to) ? 0 : 2;
+      const got = exact.toDecimalPlaces(places, rule.mode);
+      const one = per(to).div(per(from)).toSignificantDigits(6);
+      const notes = [
+        `European Central Bank euro reference rates of ${rates.date}, free at ecb.europa.eu. For information only: a bank or a card uses its own rate.`,
+        ...(from !== 'EUR' && to !== 'EUR' && from !== to ? [`The rate from ${from} to ${to} is worked out from the bank’s two rates against the euro.`] : []),
+        places ? rule.said : `${to} has no cents, so the result is a whole number.`,
+      ];
+      const shown = dress(got.toFixed(places), how);
+      return { lines: [[`In ${to}`, `${shown} ${to}`], [`1 ${from}`, `${dress(one.toFixed(), how)} ${to}`]], notes, main: got, mainText: shown };
+    },
     unitprice(v, { percent, fine }) {
       const first = v.price.div(v.amount);
       const lines = [['Price for one', fine(first)]];
@@ -293,7 +314,7 @@
    * Work out one tool from the text in its boxes. Gives { ok: true, lines, notes, copy, said, table? },
    * or { ok: false, missing: [labels] } while boxes are still empty, or { ok: false, field, error } in words.
    */
-  function run(toolId, texts, { how, constants = null, rounding = 'half-up' } = {}) {
+  function run(toolId, texts, { how, constants = null, rounding = 'half-up', rates = null } = {}) {
     const t = tool(toolId);
     const rule = ruleOf(rounding);
     const round = (x) => x.toDecimalPlaces(2, rule.mode);
@@ -301,14 +322,15 @@
     const percent = (x) => { const got = trimmed(x, 2); return `${got.exact ? '' : '≈ '}${dress(got.text, how)}%`; };
     const fine = (x) => { const got = trimmed(x, 4); return `${got.exact ? '' : '≈ '}${dress(got.text, how)}`; };
     try {
-      const { values, missing } = read(t, texts, how, constants);
+      if (t.id === 'currency' && !rates) return { ok: false, error: '' };      // the screen says why there is no list
+      const { values, missing } = read(t, texts, how, constants, rates);
       if (missing.length) return { ok: false, missing };
-      const got = WORK[t.id](values, { round, money, percent, fine });
+      const got = WORK[t.id](values, { round, money, percent, fine, rates, rule, how });
       if (got.missing) return { ok: false, missing: got.missing };
       const copy = got.mainText ?? money(got.main);
       return {
         ok: true, lines: got.lines, copy: copy.replace(/^≈ /, ''),
-        notes: [...(got.notes || []), ...(t.id === 'unitprice' || t.id === 'change' ? [] : [rule.said])],
+        notes: [...(got.notes || []), ...(t.id === 'unitprice' || t.id === 'change' || t.id === 'currency' ? [] : [rule.said])],
         table: got.table,
       };
     } catch (err) {

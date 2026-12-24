@@ -14,12 +14,12 @@
 
 <br>
 
-A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is looking for updates: it asks you the first time and you can switch it off. It asks GitHub for the list of released versions, and an installed copy that can replace itself downloads the new version from GitHub. Nothing about you or your sums is sent.)
+A calculator for your own computer that gives exact answers. You won't need an account, and nothing you type is sent anywhere. It goes online for only two things, both off until you say yes: looking for updates (it asks GitHub for the list of released versions, and an installed copy that can replace itself downloads the new version from GitHub), and currency rates (it asks the European Central Bank for its daily list).
 
 RT Calculator is one of the **RT Essentials** apps from the Recon Towers Dev Department, with RT Photos and RT Media Player. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: 1.7, plain, scientific, unit conversion, money, graphs, step-by-step working, algebra and calculus.** The rest of the
+> **Status: 1.8, plain, scientific, unit conversion, money, graphs, step-by-step working, algebra and calculus.** The rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download
@@ -50,6 +50,7 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 - **Unit conversion.** Type *5 km in miles*, or use the Units screen: length, weight, volume, temperature, area, speed, time, data size, energy and pressure.
 - **Your own named numbers,** such as a tax rate, to use in sums.
 - **Money.** Loans and savings month by month (copy the table or save it as CSV), percent change, discount, tip, sales tax, splitting a bill and unit price, rounded to the cent by the rule you choose.
+- **Currency,** with the European Central Bank's daily rates, off until you turn it on, and usable offline from the last list.
 - **Graphs.** Type a formula with x and see the curve; up to six together. Move, zoom and trace; the zero crossings, high and low points and crossings are listed, and each curve is described in words. Copy or save the picture.
 - **Show the work.** Sums one operation at a time, long division, linear and quadratic equations and pairs of equations, each line with its reason and the answer checked a second way.
 - **Algebra and calculus.** Simplify, expand and factor; derivatives, integrals and limits, with the rule named at each line.

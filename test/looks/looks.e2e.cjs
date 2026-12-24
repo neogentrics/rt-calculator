@@ -48,6 +48,7 @@ const SCREENS = {
   moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
   moneyError: { 'money error': '#money-wait' },
   steps: { 'steps label': '.steps-label, #steps-hint', 'steps box': '#steps-input', 'steps examples': '#steps-examples button', 'steps method': '.steps-method label, #steps-method, #steps-task', 'steps answer': '#steps-title, #steps-answer .maths', 'steps lines': '#steps-list h3, #steps-list .why, #steps-list .maths', 'steps said': '#steps-said', 'steps toolbar': '.toolbar button' },
+  moneyCurrency: { 'currency text': '#money-rates-text', 'currency buttons': '#money-rates button:not([hidden])', 'currency boxes': '.money-fields label, .money-fields input, .money-fields select', 'currency toolbar': '.toolbar button' },
   graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
@@ -91,6 +92,16 @@ async function fill(screen) {
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
+  if (money && $('money-tool').value !== (screen === 'moneyCurrency' ? 'currency' : 'loan')) {
+    $('money-tool').value = screen === 'moneyCurrency' ? 'currency' : 'loan';
+    $('money-tool').dispatchEvent(new Event('change'));
+  }
+  if (screen === 'moneyCurrency') {
+    $('money-said').textContent = 'Copied the figure.';
+    $('money').scrollTop = 0;
+    document.activeElement?.blur();
+    return;
+  }
   if (money) {
     for (const [id, value] of [['money-amount', screen === 'moneyError' ? 'x' : '200000'], ['money-rate', '6'], ['money-length', '2']]) {
       $(id).value = value;
