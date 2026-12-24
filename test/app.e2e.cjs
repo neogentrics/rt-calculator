@@ -1065,6 +1065,17 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   });
 
   await step('currency: off until turned on, fetched from the one address, kept for offline, deleted when turned off', async () => {
+    // A packaged copy takes no stand-in for the bank, so turning the rates on here would ask the real one. It is checked
+    // only as far as "off"; the fetching is covered by the unpackaged run and test/rates.test.cjs.
+    if (process.env.RTCALC_APP) {
+      await win.selectOption('#mode', 'money');
+      await win.selectOption('#money-tool', 'currency');
+      assert.match(await win.textContent('#money-rates-text'), /are off/);
+      assert.equal(await win.isVisible('#money-rates-update'), false);
+      await win.selectOption('#money-tool', 'loan');
+      await win.selectOption('#mode', 'basic');
+      return;
+    }
     let hits = 0;
     const codes = ['USD', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'SEK', 'NOK', 'PLN', 'CZK'];
     const xml = `<Cube time='2026-12-23'>${codes.map((c) => `<Cube currency='${c}' rate='${c === 'USD' ? '1.2500' : '2.0000'}'/>`).join('')}</Cube>`;
