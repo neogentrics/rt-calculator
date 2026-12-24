@@ -60,12 +60,16 @@ function graph(from) {
 /** What is in the Steps box, and the method chosen. */
 const word = (value, other) => (typeof value === 'string' && value.length <= 40 ? value : other);
 const steps = (from) => (plain(from) && typeof from.text === 'string' && from.text.length <= 500 ? { text: from.text, method: word(from.method, 'auto'), task: word(from.task, 'auto'), to: word(from.to, '') } : undefined);
+/** The boxes of the programmer and statistics screens. */
+const boxes = (from, limits) => (plain(from) ? Object.fromEntries(Object.entries(limits).filter(([key, most]) => typeof from[key] === 'string' && from[key].length <= most).map(([key]) => [key, from[key]])) : undefined);
 /** The sum being typed, whether its answer was on screen, the memory, the money screen's boxes, the graphs and the steps. */
 const session = (from) => {
   const boxes = money(from?.money);
   const drawn = graph(from?.graph);
   const worked = steps(from?.steps);
-  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}) };
+  const bitwise = boxes(from?.programmer, { text: 500, width: 4, signed: 4 });
+  const listed = boxes(from?.statistics, { text: 200000, kind: 8, at: 40 });
+  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}), ...(bitwise ? { programmer: bitwise } : {}), ...(listed ? { statistics: listed } : {}) };
 };
 
 /** The scenarios a person saved by name on the money screen: the tool, and the text in its boxes. */

@@ -50,6 +50,8 @@ const SCREENS = {
   steps: { 'steps label': '.steps-label, #steps-hint', 'steps box': '#steps-input', 'steps examples': '#steps-examples button', 'steps method': '.steps-method label, #steps-method, #steps-task', 'steps answer': '#steps-title, #steps-answer .maths', 'steps lines': '#steps-list h3, #steps-list .why, #steps-list .maths', 'steps said': '#steps-said', 'steps toolbar': '.toolbar button' },
   moneyTax: { 'tax notice': '#money-about', 'tax boxes': '.money-fields label, .money-fields input, .money-fields select', 'tax figures': '.money-line dt, .money-line dd' },
   moneyTaxEnd: { 'tax saved': '#money-saved label, #money-saved input, #money-saved button', 'tax notes': '#money-notes p', 'tax table': '#money-table-title, #money-table th, #money-table td' },
+  programmer: { 'programmer boxes': '#programmer label, #programmer input, #programmer select', 'programmer hint': '#programmer-hint', 'programmer figures': '#programmer-lines dt, #programmer-lines dd', 'programmer notes': '#programmer-notes p', 'programmer toolbar': '.toolbar button' },
+  statistics: { 'statistics boxes': '#statistics label:not([hidden]), #statistics-input, #statistics-kind', 'statistics hint': '#statistics-hint', 'statistics figures': '#statistics-lines dt, #statistics-lines dd', 'statistics notes': '#statistics-notes p' },
   moneyCurrency: { 'currency text': '#money-rates-text', 'currency buttons': '#money-rates button:not([hidden])', 'currency boxes': '.money-fields label, .money-fields input, .money-fields select', 'currency toolbar': '.toolbar button' },
   graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
@@ -91,6 +93,17 @@ async function fill(screen) {
     return;
   }
   if ($('mode').value === 'steps') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
+  if (screen === 'programmer' || screen === 'statistics') {
+    $('mode').value = screen;
+    $('mode').dispatchEvent(new Event('change'));
+    document.documentElement.dataset.mode = screen;
+    $(`${screen}-input`).value = screen === 'programmer' ? '0xFF + 1' : '2 4 4 4 5 5 7 9';
+    $(`${screen}-input`).dispatchEvent(new Event('input'));
+    await new Promise((done) => setTimeout(done, 400));
+    document.activeElement?.blur();
+    return;
+  }
+  if ($('mode').value === 'programmer' || $('mode').value === 'statistics') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';

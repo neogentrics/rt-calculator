@@ -1134,6 +1134,32 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.selectOption('#mode', 'basic');
   });
 
+  await step('programmer and statistics: worked as typed, copied, and kept after closing', async () => {
+    await win.selectOption('#mode', 'programmer');
+    await win.fill('#programmer-input', '0xF0 or 0b1010');
+    await win.waitForFunction(() => /250/.test(document.getElementById('programmer-lines').textContent) && /0x 0000 00FA/.test(document.getElementById('programmer-lines').textContent));
+    await win.selectOption('#programmer-width', '8');
+    await win.waitForFunction(() => /negative/.test(document.getElementById('programmer-notes').textContent));
+    await win.click('#copy-answer');
+    await win.waitForFunction(() => /Copied/.test(document.getElementById('programmer-said').textContent));
+    assert.equal(await app.evaluate(({ clipboard }) => clipboard.readText()), '-6');
+    await win.selectOption('#mode', 'statistics');
+    await win.fill('#statistics-input', '2, 4, 4, 4, 5, 5, 7, 9');
+    await win.waitForFunction(() => /Mean5/.test(document.getElementById('statistics-lines').textContent) && /Median4\.5/.test(document.getElementById('statistics-lines').textContent));
+    await win.selectOption('#statistics-kind', 'pairs');
+    await win.fill('#statistics-input', '1 3\n2 5\n3 7');
+    await win.fill('#statistics-at', '10');
+    await win.waitForFunction(() => /y = 1 \+ 2 x/.test(document.getElementById('statistics-lines').textContent) && /21/.test(document.getElementById('statistics-lines').textContent));
+    await app.close();
+    await launch();
+    assert.equal(await win.inputValue('#statistics-input'), '1 3\n2 5\n3 7');
+    assert.equal(await win.inputValue('#statistics-at'), '10');
+    await win.selectOption('#mode', 'programmer');
+    assert.equal(await win.inputValue('#programmer-input'), '0xF0 or 0b1010');
+    assert.equal(await win.inputValue('#programmer-width'), '8');
+    await win.selectOption('#mode', 'basic');
+  });
+
   await step('nothing gets out: a server on this computer hears nothing', async () => {
     let heard = 0;
     const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });
