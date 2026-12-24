@@ -573,6 +573,36 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.setViewportSize({ width: 760, height: 720 });
   });
 
+  await step('History steps aside when the window is made narrow, and comes back with the room', async () => {
+    await win.selectOption('#mode', 'basic');
+    if (await win.isHidden('#history')) await win.click('#history-toggle');
+    await win.setViewportSize({ width: 360, height: 600 });
+    await win.waitForSelector('#history', { state: 'hidden' });
+    assert.ok(await win.isVisible('.key.tb-primary'), 'the keys are still there');
+    await win.setViewportSize({ width: 1600, height: 900 });
+    await win.waitForSelector('#history', { state: 'visible' });
+    const [calc, pads] = await Promise.all(['.calc', '.pads'].map((s) => win.$eval(s, (el) => el.getBoundingClientRect().width)));
+    assert.ok(calc - pads <= 40, `the keys use the width of a big window: ${pads} of ${calc}`);
+    await win.setViewportSize({ width: 760, height: 720 });
+  });
+
+  await step('a key with nothing to do says so on the screen', async () => {
+    const shows = async (text) => assert.equal(await win.textContent('#said'), text);
+    await clear();
+    await press('Equals');
+    await shows('Type a sum first.');
+    await press('Memory add');
+    await shows('There is no number to add to memory.');
+    await press('Memory clear', 'Memory recall');
+    await shows('Memory is empty');
+    await press('Backspace');
+    await shows('Nothing to delete');
+    await type('12 − ');
+    await press('Plus or minus');
+    await shows('There is no number here to change the sign of.');
+    await clear();
+  });
+
   await step('a narrow window keeps the history out of the way until asked', async () => {
     await win.setViewportSize({ width: 360, height: 600 });
     await app.close();

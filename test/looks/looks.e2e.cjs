@@ -382,6 +382,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.mouse.move(0, 0);
     // A narrow window, where the history lies over the keypad.
     await win.setViewportSize({ width: 380, height: 640 });
+    await win.waitForSelector('#history', { state: 'hidden' });      // the keys keep a narrow window until History is asked for
     await win.evaluate(() => { document.getElementById('history').hidden = false; });
     bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar button' }));
     await win.setViewportSize({ width: 760, height: 720 });

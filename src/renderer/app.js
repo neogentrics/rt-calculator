@@ -161,9 +161,10 @@ const RAD = 'rad:';
 const readKept = (entry) => (entry.startsWith(RAD) ? { sum: entry.slice(RAD.length), angle: 'rad' } : { sum: entry, angle: 'deg' });
 
 let saidTimer;
-function say(text) {
+function say(text, aloud = true) {
   clearTimeout(saidTimer);
   const place = $(PAGES.includes(settings?.mode) ? `${settings.mode}-said` : 'said');
+  place.setAttribute('aria-hidden', String(!aloud));
   place.textContent = text;
   saidTimer = setTimeout(() => { place.textContent = ''; }, 4000);
 }
@@ -176,6 +177,12 @@ function announce(text) {
   clearTimeout(speakTimer);
   $('spoken').textContent = '';
   speakTimer = setTimeout(() => { $('spoken').textContent = text; }, 50);
+}
+
+/** A press with nothing to show for itself says so on the screen; a screen reader hears it once, from announce. */
+function sayNothingDone(text) {
+  say(text, false);
+  announce(text);
 }
 
 const inWords = (text) => Speech.spoken(text, how.decimal);
@@ -286,7 +293,7 @@ function work() {
 }
 
 function equals() {
-  if (!work()) return;
+  if (!work()) { if (!input.value.trim()) sayNothingDone('Type a sum first.'); return; }
   fresh = true;
   announce(sentence(worked, result, approx, unit));
   // Saved one way, whatever is chosen, and with named numbers written out: history stays true when they change.
@@ -323,7 +330,7 @@ function backspace() {
   const to = input.selectionEnd;
   if (from === to) {
     const sign = /( of | [+−×÷] |(?:asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log|ln|√|∛)\($| × 10\^|.)$/s.exec(input.value.slice(0, from));
-    if (!sign) { announce('Nothing to delete'); return; }
+    if (!sign) { sayNothingDone('Nothing to delete'); return; }
     from -= sign[1].length;
   }
   const gone = input.value.slice(from, to);
@@ -333,7 +340,9 @@ function backspace() {
 
 function plusMinus() {
   if (fresh) setSum(Calc.literal(result, how, approx));
-  setSum(Calc.toggleSign(input.value, how));
+  const next = Calc.toggleSign(input.value, how);
+  if (next === input.value) { sayNothingDone('There is no number here to change the sign of.'); return; }
+  setSum(next);
   announce(`Sum: ${inWords(input.value)}`);
 }
 
@@ -344,7 +353,7 @@ function drawMemory() {
 }
 
 function addToMemory(sign) {
-  if (!work()) return;
+  if (!work()) { sayNothingDone('There is no number to add to memory.'); return; }
   const value = sign > 0 ? result : result.neg();
   memory = memory ? { value: memory.value.add(value), approx: memory.approx || approx } : { value, approx };
   drawMemory();
@@ -579,18 +588,22 @@ function swapAngle() {
 
 const ACTIONS = {
   angle: swapAngle,
-  clear: () => { setSum(''); announce('Cleared'); },
+  clear: () => {
+    const empty = !input.value;
+    setSum('');
+    (empty ? sayNothingDone : announce)('Cleared');
+  },
   back: backspace,
   sign: plusMinus,
   equals,
   'm-add': () => addToMemory(1),
   'm-sub': () => addToMemory(-1),
   mr: () => {
-    if (!memory) { announce('Memory is empty'); return; }
+    if (!memory) { sayNothingDone('Memory is empty'); return; }
     insert(Calc.literal(memory.value, how, memory.approx));
     announce(`Memory recalled. Sum: ${inWords(input.value)}`);
   },
-  mc: () => { memory = null; drawMemory(); announce('Memory cleared'); },
+  mc: () => { memory = null; drawMemory(); sayNothingDone('Memory cleared'); },
 };
 
 // ---- Copy: what was shown, to the last digit
@@ -1168,7 +1181,14 @@ async function start() {
     if (!narrow.matches) { settings.historyOpen = open; saveSettings(); }
   });
   $('history-keep').addEventListener('change', () => { settings.keepHistory = $('history-keep').checked; saveSettings(); drawHistory(); });
-  $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
+  $('history-clear').addEventListener('click', () => {
+    if (!sums.length) { $('history-note').textContent = 'There is nothing to clear.'; return; }
+    sums = [];
+    saveHistory();
+    drawHistory();
+  });
+  // A window made narrow keeps the keys: History steps aside, and comes back with the room.
+  narrow.addEventListener('change', () => showHistory(settings.historyOpen && !narrow.matches));
   $('help-open').addEventListener('click', () => show('help'));
   wireHelp();
   $('prefs-close').addEventListener('click', closePrefs);

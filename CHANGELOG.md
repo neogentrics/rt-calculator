@@ -4,6 +4,22 @@
 
 Nothing yet.
 
+## [1.11.2] - 2026-12-24
+
+### In short
+
+- **Narrow window:** Making the window narrow keeps the keys; History steps aside and comes back when there is room.
+- **Full screen:** The keys, Steps and the Money, Programmer, Statistics and Dates screens use the whole width.
+- **Quiet keys:** A key with nothing to do, such as MR with an empty memory, now says so on the screen.
+
+### Fixed
+
+- Narrowing the window with History open hid the whole calculator behind History ([#69](https://github.com/neogentrics/rt-calculator/issues/69)).
+- The keypad and Steps stopped growing part of the way, leaving empty bands beside them in a large window ([#71](https://github.com/neogentrics/rt-calculator/issues/71)).
+- M+, M−, MR, MC, =, ±, C and Backspace with nothing to work on changed nothing on the screen; only a screen reader was told ([#70](https://github.com/neogentrics/rt-calculator/issues/70)).
+- Clear history with no history did nothing visible ([#70](https://github.com/neogentrics/rt-calculator/issues/70)).
+- The Check for updates box in Preferences sat apart from its label ([#71](https://github.com/neogentrics/rt-calculator/issues/71)).
+
 ## [1.11.1] - 2026-12-24
 
 ### In short
