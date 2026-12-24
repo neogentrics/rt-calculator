@@ -105,7 +105,7 @@
 
   const WORD = /^\p{L}[\p{L}\p{N}_]*/u;
 
-  /** `variable`: the sum is a formula in x (graphs), so x is that and not a times sign. */
+  /** `variable`: the letters that are unknowns (true for x, as graphs have it), so x is that and not a times sign. */
   function tokens(text, how, own = null, variable = false) {
     const { mark, number: NUMBER, ungroup } = patterns(how);
     const grouping = how.decimal === ','
@@ -126,7 +126,7 @@
         push('number', found[0].length, { value: number(found[1], found[3], how.decimal, ungroup) });
         continue;
       }
-      if (variable && (rest[0] === 'x' || rest[0] === 'X')) { push('var', 1); continue; }
+      if (variable && (variable === true ? 'xX' : variable).includes(rest[0])) { push('var', 1); continue; }
       const word = own && WORD.exec(rest);
       const mine = word && own.get(word[0].toLowerCase());
       if (mine) {
