@@ -1248,6 +1248,8 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.waitForSelector('#about[open]');
     assert.match(await win.textContent('#about-version'), /^RT Calculator \d+\.\d+\.\d+/);
     assert.equal(await win.textContent('#about-support'), 'Support us on Patreon');
+    // Enter on a window just opened closes it: it must not go to Patreon by itself.
+    assert.equal(await win.evaluate(() => document.activeElement.id), 'about-close');
     await win.focus('#about-support');
     await win.keyboard.press('Enter');
     await win.click('#about-support');
