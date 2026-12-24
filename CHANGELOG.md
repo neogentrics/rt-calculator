@@ -10,6 +10,7 @@ Nothing yet.
 
 - **Named numbers:** Preferences asks before it throws away a name or number you typed and did not add.
 - **Linux icon:** the app shows its own icon in the menu and the dock, not a blank one.
+- **Exit:** on Linux the File menu no longer shows Ctrl+Q for it; Ctrl+Q subtracts from memory.
 - **Mac files:** they join each release a little after the Windows and Linux ones.
 
 ### Changes

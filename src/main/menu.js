@@ -35,7 +35,9 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
         item('settings-export', 'Export Settings…'),
         { type: 'separator' },
         item('history-clear', 'Clear History'),
-        ...(mac ? [{ role: 'close' }] : [{ type: 'separator' }, { role: 'quit', label: 'Exit' }]),
+        // Electron would show Ctrl+Q beside Exit on Linux, but here Ctrl+Q subtracts from memory. Alt+F4 does close the
+        // app, and the desktop handles that key itself.
+        ...(mac ? [{ role: 'close' }] : [{ type: 'separator' }, { role: 'quit', label: 'Exit', accelerator: 'Alt+F4', registerAccelerator: false }]),
       ],
     },
     {
