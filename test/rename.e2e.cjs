@@ -61,7 +61,7 @@ const quit = async () => { await app.close(); app = null; };
     await launch();
     assert.equal(await win.inputValue('#digits'), '4');
     assert.equal(await win.inputValue('#decimal'), 'comma');
-    assert.equal(await win.getAttribute('.rt-picker [role="radiogroup"][aria-label="Colours"] [data-value="light"]', 'aria-checked'), 'true');
+    for (const [group, value] of [['Colours', 'recon'], ['Light, dark or auto', 'light']]) assert.equal(await win.getAttribute(`.rt-picker [role="radiogroup"][aria-label="${group}"] [data-value="${value}"]`, 'aria-checked'), 'true');
     await win.click('#history-toggle').catch(() => {});
     const shown = await win.evaluate(() => document.querySelector('#history').textContent);
     assert.match(shown, /2 \+ 3/);

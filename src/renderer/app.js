@@ -1,17 +1,18 @@
 // The screens: the keys and the keyboard, the answer, memory, history, copy, and the shared look.
 // All arithmetic is engine.js; nothing here works with a float. One rule above the rest: the answer on screen always
 // belongs to the sum on screen, so any change to the sum takes the old answer away.
-// From recon-theme's docs/adopting.md: no theme id is written here; "Auto" is this app's own first choice; a saved
-// name moves once (the marker below), never on every start.
-import { mountPicker, applyChoice } from './shared/theme/picker.js';
+// From recon-theme's docs/adopting.md: Light, dark or auto is a choice of its own, Auto being this app's first; a
+// colour that a release took out is moved to its family and said once.
+import { mountPicker, applyChoice, cleanChoice, followSystem, replacedTheme } from './shared/theme/picker.js';
 import { createUserFonts } from './shared/theme/fonts-user.js';
 import { createMoneyView } from './money-view.js';
 import { createGraphView } from './graph-view.js';
 import { createStepsView } from './steps-view.js';
 import { createProgrammerView, createStatisticsView, createDatesView } from './pages-view.js';
 
-const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
+const MOVED = 12;          // recon-theme 0.12: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
+const TONES = ['light', 'dark', 'auto'];
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
 const MODES = ['basic', 'scientific', 'units', 'money', 'graph', 'steps', 'programmer', 'statistics', 'dates'];
 // These have a screen of their own in place of the sum box and the keys.
@@ -47,31 +48,37 @@ let datesView;
 let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
 let worked = '';           // the sum `result` belongs to
 
-function resolveTheme(saved, list) {
-  if (saved === 'auto') return 'auto';
-  const found = list.themes.find((t) => t.id === saved || t.aliases.includes(saved));
-  return found ? found.id : DEFAULT_THEME;     // an unknown name falls back, never a blank page
-}
+/** The settings as the shared picker knows them. Its `mode` is light, dark or auto; this app's own `mode` is the calculator type. */
+const choiceOf = (from = settings) => ({ theme: from.theme, mode: from.themeMode, look: from.look, crystal: from.crystal, font: from.font });
+const themeNamed = (name) => lists.themes.themes.find((t) => t.id === name || t.aliases.includes(name));
 
-function applyLook(list) {
+function applyLook() {
   const root = document.documentElement;
-  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const id = settings.theme === 'auto' ? list.themes.find((t) => t.tone === (dark ? 'dark' : 'light')).id : settings.theme;
-  const theme = list.themes.find((t) => t.id === id);
-  root.toggleAttribute('data-flat', Boolean(theme.flat));      // High Contrast: the keys are outlined, not filled
+  const choice = cleanChoice(choiceOf(), lists);
+  const flat = Boolean(themeNamed(choice.theme).flat);
+  root.toggleAttribute('data-flat', flat);      // High Contrast: the keys are outlined, not filled
   // applyChoice sets the theme, tone, finish, Crystal's blue version and the typeface. High Contrast takes no finish.
-  applyChoice(root, { theme: theme.id, look: theme.flat ? 'solid' : settings.look, crystal: settings.crystal, font: settings.font }, lists, userFonts);
+  applyChoice(root, flat ? { ...choice, look: 'solid' } : choice, lists, userFonts);
   graphView?.paint();        // its colours are the theme's
 }
 
+/** The colour and light-or-dark from `raw`, or the ones in `current`. A saved name from before there was a mode keeps the
+    version it had, and the old "auto" name becomes Auto. */
+function colours(raw, current) {
+  const named = raw.theme === 'auto' || Boolean(themeNamed(raw.theme));
+  const tone = TONES.includes(raw.themeMode) ? raw.themeMode : undefined;
+  if (!named && !tone) return { theme: current.theme, themeMode: current.themeMode };
+  const { theme, mode } = cleanChoice({ theme: named ? raw.theme : current.theme, mode: tone }, lists);
+  return { theme, themeMode: mode };
+}
+
 /** Each choice from `raw` that makes sense, and otherwise the one in `current`. Used for the saved file and imports. */
-function clean(raw, current, list) {
+function clean(raw, current) {
   const one = (value, allowed, otherwise) => (allowed.includes(value) ? value : otherwise);
   const flag = (value, otherwise) => (typeof value === 'boolean' ? value : otherwise);
-  const named = raw.theme === 'auto' || list.themes.some((t) => t.id === raw.theme || t.aliases.includes(raw.theme));
   return {
     // The saved name goes through the one function; the marker is saved, so a later release never switches a person back.
-    theme: named ? resolveTheme(raw.theme, list) : current.theme,
+    ...colours(raw, current),
     themeNamesMoved: Math.max(MOVED, Number(raw.themeNamesMoved) || 0),
     look: one(raw.look, lookIds, current.look),
     crystal: flag(raw.crystal, current.crystal),
@@ -516,7 +523,7 @@ const MODE_WORDS = { basic: 'Basic keys', scientific: 'Scientific keys', units: 
 
 function drawMode() {
   const scientific = settings.mode === 'scientific';
-  document.documentElement.dataset.mode = settings.mode;
+  document.documentElement.dataset.calc = settings.mode;   // data-mode is the theme’s (light, dark, auto)
   $('mode').value = settings.mode;
   $('sci-keys').hidden = !scientific;
   $('units-bar').hidden = settings.mode !== 'units';
@@ -819,15 +826,15 @@ async function exportSettings() {
   }
 }
 
-async function importSettings(list) {
+async function importSettings() {
   try {
     const got = await window.calc.importSettings();
     if (!got) return;
     if (got.settings) {
-      settings = clean(got.settings, settings, list);
+      settings = clean(got.settings, settings);
       constants = Calc.readConstants(settings.constants);
       saveSettings();
-      apply(list);
+      apply();
     }
     tell(got.message);
   } catch (err) {
@@ -838,13 +845,13 @@ async function importSettings(list) {
 const drawTextSize = () => { document.documentElement.dataset.text = settings.largeText ? 'large' : 'normal'; };
 
 /** Put every choice on screen. */
-function apply(list) {
+function apply() {
   for (const name of ['digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
-  picker.update({ theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font });
+  picker.update(choiceOf());
   $('large-text').checked = settings.largeText;
   $('update-check').checked = settings.updateCheck === true;
   drawTextSize();
-  applyLook(list);
+  applyLook();
   restyle();
   drawMode();
   showHistory(settings.historyOpen && !narrow.matches);
@@ -1050,14 +1057,17 @@ function closeOnOutsideClick(dialog, shut = () => dialog.close()) {
 function choose(choice) {
   Object.assign(settings, choice);
   if (settings.look !== 'crystal') settings.crystal = false;
+  Object.assign(settings, colours(settings, settings));     // the colour's version that goes with light, dark or auto
   saveSettings();
-  applyLook(lists.themes);
-  picker.update({ theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font });
+  applyLook();
+  picker.update(choiceOf());
 }
 
 /** A menu command. Theme and Look go through the same picker as in Preferences. */
 function onMenu(command, value) {
-  if (command === 'theme' || command === 'look') choose({ [command]: value });
+  if (command === 'look') choose({ look: value });
+  else if (command === 'theme-mode') choose({ themeMode: value });
+  else if (command === 'theme-family') choose({ theme: lists.themes.families.find((f) => f.id === value)?.light ?? settings.theme });
   else if (command === 'preferences') show('prefs');
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
@@ -1082,18 +1092,17 @@ async function start() {
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', graphAngle: 'rad', historyWidth: 0, currencyRates: false,
+    theme: DEFAULT_THEME, themeMode: was.theme ? 'dark' : 'auto', look: 'solid', crystal: false, font: 'theme', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false, mode: 'basic', angle: 'deg', graphAngle: 'rad', historyWidth: 0, currencyRates: false,
     unitFrom: 'km', unitTo: 'mi', constants: [], rounding: 'half-up',
   };
-  settings = clean(was, first, list);
+  settings = clean(was, first);
   constants = Calc.readConstants(settings.constants);
   sums = saved.history;
   saveSettings();
   picker = mountPicker($('appearance-picker'), {
     themes: lists.themes, looks: lists.looks, fonts: lists.fonts, userFonts,
-    choice: { theme: settings.theme, look: settings.look, crystal: settings.crystal, font: settings.font },
-    auto: { id: 'auto', label: 'Auto (system)' },        // this app's own first choice: follow the system
-    onChange: (choice) => choose({ theme: choice.theme, look: choice.look, crystal: choice.crystal, font: choice.font }),
+    choice: choiceOf(),
+    onChange: (choice) => choose({ theme: choice.theme, themeMode: choice.mode, look: choice.look, crystal: choice.crystal, font: choice.font }),
   });
 
   $('version').textContent = `Version ${saved.version}`;
@@ -1123,15 +1132,21 @@ async function start() {
   statisticsView = createStatisticsView({ how: () => how, onChange: keepSession });
   datesView = createDatesView({ onChange: keepSession });
   showSection(prefsSection);
-  apply(list);
+  apply();
   for (const name of ['decimal', 'thousands']) {
     $(name).addEventListener('change', () => { settings[name] = $(name).value; saveSettings(); restyle(); });
   }
   $('large-text').addEventListener('change', () => { settings.largeText = $('large-text').checked; saveSettings(); drawTextSize(); });
   $('settings-export').addEventListener('click', exportSettings);
-  $('settings-import').addEventListener('click', () => importSettings(list));
+  $('settings-import').addEventListener('click', () => importSettings());
 
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyLook(list));
+  followSystem(() => applyLook());      // Auto follows the system while the app is open
+  const gone = replacedTheme(was.theme, lists.themes);
+  if (gone) {
+    $('theme-note-text').textContent = `Your colour theme was replaced by ${gone.family.label}. You can change it under Theme.`;
+    $('theme-note').hidden = false;
+  }
+  $('theme-note-close').addEventListener('click', () => { $('theme-note').hidden = true; });
   $('digits').addEventListener('change', () => {
     settings.digits = Number($('digits').value);
     saveSettings();

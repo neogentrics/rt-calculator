@@ -48,11 +48,13 @@ const closePrefs = () => win.click('#prefs-close');
 const fontOf = (selector) => win.$eval(selector, (el) => getComputedStyle(el).fontFamily);
 
 (async () => {
-  await step('one picker offers the colours, the looks and the typefaces, with this app’s Auto first', async () => {
+  await step('one picker offers light, dark or auto, the colour families, the looks and the typefaces', async () => {
     await launch();
     await prefs();
     assert.equal(await win.locator('.rt-picker').count(), 1);
-    assert.equal((await values('Colours'))[0], 'auto');
+    assert.deepEqual(await values('Light, dark or auto'), ['light', 'dark', 'auto']);
+    assert.equal(await win.getAttribute('html', 'data-mode'), 'auto', 'a new person follows their computer');
+    assert.equal((await values('Colours')).length, 14);
     assert.deepEqual(await values('Look'), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
     const faces = await values('Typeface');
     for (const id of ['theme', 'sans', 'serif', 'mono', ...FAMILIES]) assert.ok(faces.includes(id), `the typefaces include ${id}: ${faces.join(', ')}`);
@@ -140,6 +142,41 @@ const fontOf = (selector) => win.$eval(selector, (el) => getComputedStyle(el).fo
     await win.waitForFunction(() => /Settings imported/.test(document.querySelector('#prefs-said').textContent));
     assert.equal(saved().font, 'inter', 'a name that is not a typeface name is left as it was');
     await win.click('#settings-export');
+  });
+
+  await step('light, dark or auto is kept, and Auto follows the computer while the app is open', async () => {
+    const tone = () => win.getAttribute('html', 'data-tone');
+    const wait = (t) => win.waitForFunction((want) => document.documentElement.dataset.tone === want, t);
+    await win.click('#prefs-tab-appearance');
+    await radio('Colours', 'forest').click();
+    for (const mode of ['light', 'dark']) {
+      await radio('Light, dark or auto', mode).click();
+      assert.deepEqual([await tone(), saved().themeMode], [mode, mode]);
+    }
+    await radio('Light, dark or auto', 'auto').click();
+    await win.emulateMedia({ colorScheme: 'light' });
+    await wait('light');
+    assert.equal(await win.getAttribute('html', 'data-theme'), 'forest-light');
+    await win.emulateMedia({ colorScheme: 'dark' });
+    await wait('dark');
+    assert.equal(await win.getAttribute('html', 'data-theme'), 'forest');
+    assert.equal(saved().themeMode, 'auto');
+    assert.equal(await win.getAttribute('html', 'data-calc'), 'basic', 'the calculator type is its own');
+  });
+
+  await step('a colour that was taken out becomes its family, keeping dark, and is said once', async () => {
+    await quit();
+    fs.writeFileSync(settingsFile, JSON.stringify({ ...saved(), theme: 'dusk', themeMode: undefined, themeNamesMoved: 4, updateCheck: false }));      // the update question, answered: it would be over the note
+    await launch();
+    assert.deepEqual([await win.getAttribute('html', 'data-theme'), await win.getAttribute('html', 'data-mode')], ['plum', 'dark']);
+    assert.match(await win.textContent('#theme-note'), /replaced by Plum/);
+    await win.click('#theme-note-close');
+    assert.equal(await win.isVisible('#theme-note'), false);
+    assert.deepEqual([saved().theme, saved().themeMode], ['plum', 'dark']);
+    await quit();
+    await launch();
+    assert.equal(await win.isVisible('#theme-note'), false, 'not said again');
+    await prefs();
   });
 
   await step('no font, picker or look reached the network', async () => {

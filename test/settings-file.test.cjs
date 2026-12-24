@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { pack, unpack } = require('../src/main/settings-file');
 
 test('what is exported is read back, and nothing else goes into the file', () => {
-  const settings = { theme: 'dark', look: 'glass', digits: 4, decimal: 'comma', thousands: 'space', keepHistory: false, historyOpen: true, largeText: true };
+  const settings = { theme: 'dark', themeMode: 'auto', look: 'glass', digits: 4, decimal: 'comma', thousands: 'space', keepHistory: false, historyOpen: true, largeText: true };
   const file = pack({ ...settings, themeNamesMoved: 4, sums: ['1+1'], surprise: 'x' });
   assert.deepEqual(unpack(file), settings);
   assert.deepEqual(unpack(`﻿${file}`), settings);

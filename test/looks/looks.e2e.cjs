@@ -29,6 +29,7 @@ const SHOTS = process.env.LOOKS_SHOTS;
 const SCREENS = {
   answer: {
     'toolbar buttons': '.toolbar button',
+    'replaced colour message': '#theme-note-text, #theme-note-close',
     'the sum': '#sum', 'the answer': '#answer', 'about the answer': '#detail', 'memory': '#memory', 'said': '#said',
     'copy buttons': '#copy-answer, #copy-sum',
     'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
@@ -69,7 +70,7 @@ async function fill(screen) {
   const graph = screen === 'graph';
   if (graph) {
     if ($('mode').value !== 'graph') { $('mode').value = 'graph'; $('mode').dispatchEvent(new Event('change')); }
-    document.documentElement.dataset.mode = 'graph';
+    document.documentElement.dataset.calc = 'graph';
     if (document.querySelectorAll('#graph-curves li').length < 2) $('graph-add').click();
     for (const [id, value] of [['graph-formula-0', 'x^2 - 4'], ['graph-formula-1', 'x +']]) {
       $(id).value = value;
@@ -85,7 +86,7 @@ async function fill(screen) {
   if (screen === 'steps') {
     $('mode').value = 'steps';
     $('mode').dispatchEvent(new Event('change'));
-    document.documentElement.dataset.mode = 'steps';
+    document.documentElement.dataset.calc = 'steps';
     $('steps-input').value = 'x^2 - 5x + 6 = 0';
     $('steps-input').dispatchEvent(new Event('input'));
     await new Promise((done) => setTimeout(done, 700));
@@ -97,7 +98,7 @@ async function fill(screen) {
   if (screen === 'dates') {
     $('mode').value = 'dates';
     $('mode').dispatchEvent(new Event('change'));
-    document.documentElement.dataset.mode = 'dates';
+    document.documentElement.dataset.calc = 'dates';
     for (const [id, value] of [['dates-from', '2026-12-23'], ['dates-to', '2027-12-31']]) {
       $(id).value = value;
       $(id).dispatchEvent(new Event('input'));
@@ -110,7 +111,7 @@ async function fill(screen) {
   if (screen === 'programmer' || screen === 'statistics') {
     $('mode').value = screen;
     $('mode').dispatchEvent(new Event('change'));
-    document.documentElement.dataset.mode = screen;
+    document.documentElement.dataset.calc = screen;
     $(`${screen}-input`).value = screen === 'programmer' ? '0xFF / 2' : '2 4 4 4 5 5 7 9';
     $(`${screen}-input`).dispatchEvent(new Event('input'));
     await new Promise((done) => setTimeout(done, 400));
@@ -120,7 +121,7 @@ async function fill(screen) {
   if ($('mode').value === 'programmer' || $('mode').value === 'statistics') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
-  document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
+  document.documentElement.dataset.calc = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
   const moneyTool = screen === 'moneyCurrency' ? 'currency' : screen.startsWith('moneyTax') ? 'incometax' : 'loan';
   if (money && $('money-tool').value !== moneyTool) {
     $('money-tool').value = moneyTool;
@@ -152,6 +153,8 @@ async function fill(screen) {
     return;
   }
   $('units-bar').hidden = screen !== 'units';
+  $('theme-note').hidden = screen !== 'answer';
+  $('theme-note-text').textContent = 'Your colour theme was replaced by Plum. You can change it under Theme.';
   const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text || '', className: className || '' });
   if (screen === 'prefsConstants') {
     const li = el('li');

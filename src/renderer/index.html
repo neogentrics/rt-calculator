@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="shared/theme/carbon.css">
 <!-- The look behind every screen, and the picker; then buttons.css last of all: after our own styles and after every look (recon-theme docs/adopting.md) -->
 <link rel="stylesheet" href="shared/theme/backdrop.css">
+<link rel="stylesheet" href="shared/theme/shape.css">
 <link rel="stylesheet" href="shared/theme/picker.css">
 <link rel="stylesheet" href="shared/theme/buttons.css">
 </head>
@@ -48,6 +49,7 @@
   <button type="button" class="tb-btn" id="history-toggle" aria-controls="history" aria-expanded="true">History</button>
   <button type="button" class="tb-btn" id="help-open" aria-haspopup="dialog">Help</button>
 </header>
+<p class="page theme-note" id="theme-note" role="status" hidden><span id="theme-note-text"></span> <button type="button" class="tb-btn" id="theme-note-close">OK</button></p>
 <div class="app">
   <main class="calc">
     <section class="page display" aria-label="Display">
@@ -571,7 +573,7 @@
       </section>
       <section class="help-pane" id="help-pane-looks" role="tabpanel" aria-labelledby="help-tab-looks" hidden>
         <h3>Themes and settings</h3>
-        <p class="hint"><b>Theme</b>, at the top, opens Preferences on Appearance: colours, looks, typefaces, your own font and large text.</p>
+        <p class="hint"><b>Theme</b>, at the top, opens Preferences on Appearance: light, dark or auto, colours, looks, typefaces, your own font and large text.</p>
         <p class="hint">Preferences also sets how many digits are shown, and the decimal and thousands marks.</p>
         <p class="hint">Preferences can export your settings to a file and import them on another computer. History and memory are not in that file.</p>
       </section>

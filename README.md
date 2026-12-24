@@ -62,7 +62,7 @@ The files are not signed, so Windows will warn you: choose **More info**, then *
 - **History and memory,** kept on your computer. Clear history with one button, or turn it off.
 - **Copy** the answer, or the whole sum, from the top of the window.
 - **A Help Center** inside the app: named topics, one page at a time, with a search.
-- **The shared Recon Towers themes, looks and typefaces,** with an Auto theme that follows your system, six typefaces that come with the app and a way to add your own font, checked for readable contrast.
+- **The shared Recon Towers themes, looks and typefaces,** each colour in light and dark with Auto following your system, six typefaces that come with the app and a way to add your own font, checked for readable contrast.
 
 ### What's next
 

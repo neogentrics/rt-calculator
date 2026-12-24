@@ -4,6 +4,21 @@
 
 Nothing yet.
 
+## [1.12.0] - 2026-12-24
+
+### In short
+
+- **Colours:** Fourteen colour families, each light and dark, with Light, Dark or Auto as a choice of its own.
+- **Looks:** The looks are drawn again and differ clearly, from brushed steel to neon tubes and an old monitor.
+- **Replaced colours:** If your colour theme was one that was taken out, its family takes its place and the app says so once.
+
+### Changed
+
+- The shared theme is recon-theme v0.12.0.
+- Round corners on the bars, panels and keys; High Contrast has a light version as well as a dark one.
+- View, Theme lists Light, Dark, Auto and the colour families.
+- A key under the pointer is ringed, in every look.
+
 ## [1.11.2] - 2026-12-24
 
 ### In short
