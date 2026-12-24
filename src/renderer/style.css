@@ -283,7 +283,7 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 /* Neon Glow and Retro CRT ring every button with light: the keys keep their kind's colour there, and the ring says it too. */
 :root:root:root[data-theme][data-tone]:not([data-surface="neon"], [data-surface="retro"]) .keys .key:not(.tb-primary) { background-color: var(--btn-fill); color: var(--btn-ink); border-color: var(--rule-strong); }
 :root:root:root[data-theme][data-tone] .keys .key.k-num { --btn-fill: var(--page); --btn-ink: var(--text); font-weight: 700; }
-:root:root:root[data-theme][data-tone] .keys .key.k-op { --btn-fill: color-mix(in oklab, var(--accent) 25%, var(--page)); --btn-ink: var(--text); }
+:root:root:root[data-theme][data-tone] .keys .key.k-op { --btn-fill: color-mix(in oklab, var(--accent) 21%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-fn { --btn-fill: color-mix(in oklab, var(--accent) 14%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-mem { --btn-fill: color-mix(in oklab, oklch(from var(--accent) 0.65 0.15 calc(h + 150)) 34%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-clear { --btn-fill: light-dark(#b3261e, #ffb4ab); --btn-ink: light-dark(#ffffff, #3b0704); font-weight: 700;
