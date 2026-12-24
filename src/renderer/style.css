@@ -251,7 +251,8 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
   .toolbar { font-size: .85em; gap: 4px; }
   .toolbar > .tb-btn { padding-inline: 5px; }
   #theme-open { gap: 3px; }
-  .toolbar #mode { padding-inline: 2px; }
+  /* The list takes what room is left, not the width of its longest word, so the header stays on one line. */
+  .toolbar #mode { padding-inline: 2px; flex: 1 1 0; width: 0; min-width: 4.5em; max-width: max-content; }
   html[data-text="large"] .toolbar { font-size: .7em; gap: 3px; padding-inline: 4px; }
   html[data-text="large"] .toolbar > .tb-btn { padding-inline: 4px; }
 }

@@ -43,6 +43,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Release 1.9.0 (23 December 2026):** the *Tax estimates* rows: federal income tax for tax year 2026, quarterly estimated tax, a paycheck check and saved figures. The figures are in `src/renderer/tax-2026.js` with their sources. The estimate has not yet been compared with a real return. See `docs/releases/v1.9.0.md`.
 
+**Release 1.10.0 (23 December 2026):** two ideas from *Later*: **Programmer mode** (number bases and bit operations) and **Statistics** (a pasted list, or a line of best fit). See `docs/releases/v1.10.0.md`.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
