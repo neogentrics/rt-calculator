@@ -6,6 +6,7 @@
 (function (root) {
   const Decimal = typeof require === 'function' ? require('decimal.js') : root.Decimal;
   const Calc = typeof require === 'function' ? require('./engine.js') : root.Calc;
+  const Tax = typeof require === 'function' ? require('./tax.js') : root.Tax;
   const D = Decimal.clone({ precision: 60, rounding: Decimal.ROUND_HALF_EVEN });
 
   const RULES = {
@@ -26,6 +27,26 @@
   // Money without cents. The list of rates says which currencies there are.
   const WHOLE = new Set(['JPY', 'KRW', 'ISK']);
   const currency = (id, label, first) => box(id, label, 'choice', { list: 'currencies', first, choices: [[first, first]] });
+
+  // ---- The tax estimates' boxes (the arithmetic is tax.js, the figures tax-2026.js)
+
+  const YEAR = Tax.year.year;
+  const NOT_TAX_ADVICE = `An estimate from what you type, with the United States federal figures for tax year ${YEAR}. It is not tax advice and not a tax return, and RT Calculator is not the IRS. State and local taxes are not worked out.`;
+  const statusBox = box('status', 'Filing status', 'choice', { choices: [['single', 'Single'], ['mfj', 'Married, filing together'], ['mfs', 'Married, filing separately'], ['hoh', 'Head of household']] });
+  const count = (id, label) => box(id, label, 'choice', { choices: [['0', 'Nobody'], ['1', 'One person'], ['2', 'Both of us']] });
+  const incomeBoxes = () => [
+    statusBox,
+    box('wages', 'Wages from a job, for the year', 'money', { optional: true }),
+    box('profit', 'Self-employment profit (after expenses)', 'signed', { optional: true }),
+    box('other', 'Other income taxed like wages (interest, say)', 'money', { optional: true }),
+    box('adjustments', 'Adjustments to income (retirement, health insurance)', 'money', { optional: true }),
+    box('itemized', 'Itemized deductions, to use if more than the standard', 'money', { optional: true }),
+    box('deductions', 'Other deductions (tips, overtime, car loan interest)', 'money', { optional: true }),
+    count('older', 'Age 65 or over'), count('blind', 'Blind'),
+    box('credits', 'Tax credits you know (child tax credit, say)', 'money', { optional: true }),
+    box('withheld', 'Federal tax withheld from pay', 'money', { optional: true }),
+  ];
+  const PAY = [['52', 'Every week'], ['26', 'Every two weeks'], ['24', 'Twice a month'], ['12', 'Every month']];
 
   const TOOLS = [
     { id: 'loan', label: 'Loan or mortgage', fields: [
@@ -51,6 +72,19 @@
       box('price2', 'Second price', 'money', { optional: true }), box('amount2', 'How much you get for it', 'quantity', { optional: true }),
     ] },
     { id: 'currency', label: 'Currency', fields: [box('amount', 'Amount', 'money'), currency('from', 'From', 'USD'), currency('to', 'To', 'EUR')] },
+    { id: 'incometax', label: `Income tax ${YEAR} (estimate)`, about: NOT_TAX_ADVICE, saves: true, fields: incomeBoxes() },
+    { id: 'quarterly', label: `Quarterly tax ${YEAR} (self-employed)`, about: NOT_TAX_ADVICE, saves: true, fields: [
+      ...incomeBoxes(),
+      box('priorTax', 'Total tax on your 2025 return', 'money', { optional: true }),
+      box('priorIncome', 'Adjusted gross income on your 2025 return', 'money', { optional: true }),
+    ] },
+    { id: 'paycheck', label: `Paycheck ${YEAR} (take-home estimate)`, about: NOT_TAX_ADVICE, saves: true, fields: [
+      statusBox,
+      box('gross', 'Pay before anything is taken, each paycheck', 'money'),
+      box('periods', 'Paid', 'choice', { choices: PAY }),
+      box('retirement', 'Retirement, taken before income tax', 'money', { optional: true }),
+      box('cafeteria', 'Health plan and the like, taken before all taxes', 'money', { optional: true }),
+    ] },
   ];
 
   const tool = (id) => TOOLS.find((t) => t.id === id) || TOOLS[0];
@@ -129,6 +163,55 @@
   function trimmed(v, places) {
     const short = v.toDecimalPlaces(places, Decimal.ROUND_HALF_UP);
     return { text: short.isZero() ? '0' : short.toFixed(), exact: short.eq(v) };
+  }
+
+  // ---- What the two tax tools share
+
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const longDate = (date) => { const [y, m, d] = date.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  const sourceNote = () => `Figures: IRS documents for tax year ${Tax.year.year}, read ${longDate(Tax.year.checked)}. Help lists them.`;
+
+  function yearOf(v, { round }) {
+    if (v.wages === null && v.profit === null && v.other === null) return { missing: ['wages, profit or other income'] };
+    const zero = new D(0);
+    const or = (x) => x || zero;
+    const year = Tax.yearTax({
+      status: v.status, wages: or(v.wages), profit: or(v.profit), other: or(v.other), adjustments: or(v.adjustments),
+      itemized: or(v.itemized), deductions: or(v.deductions), credits: or(v.credits), older: Number(v.older), blind: Number(v.blind),
+    }, round);
+    return { year, withheld: or(v.withheld) };
+  }
+
+  /** How the figure was made, in the order a return works it out. */
+  function workingLines(year, money) {
+    const some = (label, value) => (value.isZero() ? [] : [[label, money(value)]]);
+    return [
+      ['Total income', money(year.income)],
+      ...some('less half the self-employment tax', year.se.half),
+      ['Adjusted gross income', money(year.agi)],
+      [year.itemizes ? 'less itemized deductions' : 'less the standard deduction', money(year.deduction)],
+      ...some('less the senior deduction', year.senior),
+      ...some('less the business income deduction', year.qualified),
+      ['Taxable income', money(year.taxable)],
+      ['Income tax by the brackets', money(year.brackets.tax)],
+      ...some('less credits', year.credits),
+      ...some('Self-employment tax', year.se.tax),
+      ...some('Additional Medicare tax', year.se.additional),
+    ];
+  }
+
+  const bracketTable = (year) => (year.brackets.rows.length ? {
+    name: 'brackets', head: ['Rate', 'Income taxed at it', 'Tax'],
+    rows: year.brackets.rows.map((r) => [`${r.rate.times(100).toFixed()}%`, cents(r.income), cents(r.tax)]),
+  } : undefined);
+
+  function taxNotes(v, year) {
+    const notes = [];
+    if (year.aboveThreshold) notes.push('Above this income the qualified business income deduction depends on wages paid and the kind of business, so it is left out. If you know it, add it under Other deductions.');
+    else if (!year.qualified.isZero()) notes.push('The business income deduction is worked from the profit less half the self-employment tax. Retirement or health insurance taken as a business adjustment would lower it a little.');
+    if (year.se.tax.gt(0) && v.status === 'mfj') notes.push('The Social Security limit treats the wages and the profit here as one person’s. If they are two people’s and add up to more than $184,500, the self-employment tax here is too low.');
+    notes.push('Not worked out: the lower rates for long-term gains and qualified dividends, the alternative minimum tax, the net investment income tax, refundable credits, and the limits on itemized deductions.', sourceNote());
+    return notes;
   }
 
   // ---- The arithmetic
@@ -276,6 +359,73 @@
       if (!tip.isZero()) lines.push(['of which tip', money(tip)]);
       return { lines, main: more ? high : low };
     },
+    incometax(v, help) {
+      const got = yearOf(v, help);
+      if (got.missing) return got;
+      const { money, percent } = help;
+      const { year, withheld } = got;
+      const balance = year.total.minus(withheld);
+      const lines = [
+        ['Federal tax for the year', money(year.total)],
+        [balance.isNeg() ? 'Refund expected' : 'Still to pay', money(balance.abs())],
+        ...workingLines(year, money),
+      ];
+      if (year.income.gt(0)) lines.push(['Tax as a share of income', percent(year.total.div(year.income).times(100))]);
+      if (year.brackets.rows.length) lines.push(['Highest bracket reached', percent(year.brackets.top.times(100))]);
+      return { lines, notes: taxNotes(v, year), main: year.total, table: bracketTable(year) };
+    },
+    quarterly(v, help) {
+      const got = yearOf(v, help);
+      if (got.missing) return got;
+      const { money, round, today } = help;
+      const { year, withheld } = got;
+      if ((v.priorTax === null) !== (v.priorIncome === null)) {
+        const field = v.priorTax === null ? 'priorTax' : 'priorIncome';
+        throw new BoxError(field, 'Fill in both 2025 boxes, or neither.');
+      }
+      const prior = v.priorTax === null ? null : { tax: v.priorTax, agi: v.priorIncome };
+      const plan = Tax.quarterly(v.status, year.total, withheld, prior, round);
+      const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const lines = [];
+      if (!plan.needed) lines.push(['Estimated payments', 'None needed']);
+      else for (const [i, { date, amount }] of plan.payments.entries()) lines.push([`Payment ${i + 1}, due ${longDate(date)}${date < day ? ' (date passed)' : ''}`, money(amount)]);
+      lines.push(
+        ['Federal tax for the year', money(year.total)],
+        ['of which self-employment tax', money(year.se.tax)],
+        ['90% of this year’s tax', money(plan.current)],
+        ...(plan.priorShare === null ? [] : [[`${plan.higher ? '110%' : '100%'} of last year’s tax`, money(plan.priorShare)]]),
+        ['To be paid during the year', money(plan.required)],
+        ['Withheld from pay', money(withheld)],
+      );
+      const why = !plan.needed
+        ? (plan.owed.lt(Tax.year.estimated.least) ? 'No estimated payments are asked for when less than $1,000 will be owed after withholding.' : 'What is withheld already covers what has to be paid during the year.')
+        : `The payments are the smaller of 90% of this year’s tax${plan.priorShare === null ? '' : ' and last year’s share'}, less what is withheld, in four parts.${prior ? '' : ' Fill in the two 2025 boxes: last year’s tax is often the smaller amount.'}`;
+      return {
+        lines, main: plan.needed ? plan.payments[0].amount : new D(0),
+        notes: [why, 'Paying this much on time is meant to avoid the underpayment penalty; anything still owed is due with the return. Income that arrives unevenly has another method, not worked out here.', ...taxNotes(v, year)],
+      };
+    },
+    paycheck(v, { money, round }) {
+      const zero = new D(0);
+      const gross = v.gross;
+      const got = Tax.paycheck({ status: v.status, gross, periods: Number(v.periods), retirement: v.retirement || zero, cafeteria: v.cafeteria || zero }, round);
+      if (got.home.isNeg()) throw new BoxError('retirement', 'More is being taken than the pay.');
+      const lines = [
+        ['Take-home pay, each paycheck', money(got.home)],
+        ['Federal income tax', money(got.federal)],
+        ['Social Security', money(got.socialSecurity)],
+        ['Medicare', money(got.medicare)],
+        ['Take-home pay in a year', money(got.home.times(v.periods))],
+      ];
+      return {
+        lines, main: got.home,
+        notes: [
+          'An employer works out withholding from the IRS tables and your Form W-4; this takes the standard deduction for your status and nothing else, so your pay slip can differ.',
+          ...(got.capped ? ['Social Security stops for the rest of the year once pay reaches its limit; the figure here is the year’s amount spread evenly.'] : []),
+          sourceNote(),
+        ],
+      };
+    },
     currency(v, { rates, rule, how }) {
       const { from, to } = v;
       const per = (code) => new D(rates.rates[code]);
@@ -314,7 +464,7 @@
    * Work out one tool from the text in its boxes. Gives { ok: true, lines, notes, copy, said, table? },
    * or { ok: false, missing: [labels] } while boxes are still empty, or { ok: false, field, error } in words.
    */
-  function run(toolId, texts, { how, constants = null, rounding = 'half-up', rates = null } = {}) {
+  function run(toolId, texts, { how, constants = null, rounding = 'half-up', rates = null, today = new Date() } = {}) {
     const t = tool(toolId);
     const rule = ruleOf(rounding);
     const round = (x) => x.toDecimalPlaces(2, rule.mode);
@@ -325,7 +475,7 @@
       if (t.id === 'currency' && !rates) return { ok: false, error: '' };      // the screen says why there is no list
       const { values, missing } = read(t, texts, how, constants, rates);
       if (missing.length) return { ok: false, missing };
-      const got = WORK[t.id](values, { round, money, percent, fine, rates, rule, how });
+      const got = WORK[t.id](values, { round, money, percent, fine, rates, rule, how, today });
       if (got.missing) return { ok: false, missing: got.missing };
       const copy = got.mainText ?? money(got.main);
       return {

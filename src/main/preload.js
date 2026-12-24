@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('calc', {
   importSettings: () => ipcRenderer.invoke('import-settings'),
   copy: (text) => ipcRenderer.invoke('copy', text),
   saveTable: (name, text) => ipcRenderer.invoke('save-table', String(name), String(text)),
+  scenarios: () => ipcRenderer.invoke('scenarios'),
+  saveScenarios: (list) => ipcRenderer.invoke('save-scenarios', list),
   savedRates: () => ipcRenderer.invoke('rates-saved'),
   updateRates: () => ipcRenderer.invoke('rates-update'),
   forgetRates: () => ipcRenderer.invoke('rates-forget'),

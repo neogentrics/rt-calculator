@@ -48,6 +48,8 @@ const SCREENS = {
   moneyTable: { 'table heading': '#money-table-title', 'table buttons': '#money-table-part button', 'table': '#money-table th, #money-table td' },
   moneyError: { 'money error': '#money-wait' },
   steps: { 'steps label': '.steps-label, #steps-hint', 'steps box': '#steps-input', 'steps examples': '#steps-examples button', 'steps method': '.steps-method label, #steps-method, #steps-task', 'steps answer': '#steps-title, #steps-answer .maths', 'steps lines': '#steps-list h3, #steps-list .why, #steps-list .maths', 'steps said': '#steps-said', 'steps toolbar': '.toolbar button' },
+  moneyTax: { 'tax notice': '#money-about', 'tax boxes': '.money-fields label, .money-fields input, .money-fields select', 'tax figures': '.money-line dt, .money-line dd' },
+  moneyTaxEnd: { 'tax saved': '#money-saved label, #money-saved input, #money-saved button', 'tax notes': '#money-notes p', 'tax table': '#money-table-title, #money-table th, #money-table td' },
   moneyCurrency: { 'currency text': '#money-rates-text', 'currency buttons': '#money-rates button:not([hidden])', 'currency boxes': '.money-fields label, .money-fields input, .money-fields select', 'currency toolbar': '.toolbar button' },
   graph: { 'graph formulas': '.graph-curve label, .graph-curve input[type="text"]', 'graph headings and notes': '.graph-side h2, .graph-side .hint, .graph-angle label, .graph-angle select', 'graph points': '.graph-point', 'graph in words': '#graph-words p', 'graph error': '.graph-error:not(:empty)', 'graph buttons': '#graph .tb-btn', 'under the graph': '#graph-readout, #graph-said', 'graph toolbar': '.toolbar button' },
   help: { 'help headings': '#help h2, #help h3', 'help topics': '#help-nav button', 'help keys': '#help dt', 'help meanings': '#help dd' },
@@ -92,9 +94,19 @@ async function fill(screen) {
   if (money && $('mode').value !== 'money') { $('mode').value = 'money'; $('mode').dispatchEvent(new Event('change')); }
   if (!money && $('mode').value === 'money') { $('mode').value = 'basic'; $('mode').dispatchEvent(new Event('change')); }
   document.documentElement.dataset.mode = money ? 'money' : sci ? 'scientific' : screen === 'units' ? 'units' : 'basic';
-  if (money && $('money-tool').value !== (screen === 'moneyCurrency' ? 'currency' : 'loan')) {
-    $('money-tool').value = screen === 'moneyCurrency' ? 'currency' : 'loan';
+  const moneyTool = screen === 'moneyCurrency' ? 'currency' : screen.startsWith('moneyTax') ? 'incometax' : 'loan';
+  if (money && $('money-tool').value !== moneyTool) {
+    $('money-tool').value = moneyTool;
     $('money-tool').dispatchEvent(new Event('change'));
+  }
+  if (screen.startsWith('moneyTax')) {
+    $('money-wages').value = '75000';
+    $('money-wages').dispatchEvent(new Event('input'));
+    $('money-saved-name').value = 'My figures';
+    $('money-said').textContent = 'Copied the figure.';
+    for (const part of [$('money'), document.querySelector('.money-results')]) part.scrollTop = screen === 'moneyTaxEnd' ? part.scrollHeight : 0;
+    document.activeElement?.blur();
+    return;
   }
   if (screen === 'moneyCurrency') {
     $('money-said').textContent = 'Copied the figure.';
@@ -108,7 +120,7 @@ async function fill(screen) {
       $(id).dispatchEvent(new Event('input'));
     }
     $('money-said').textContent = 'Copied the figure.';
-    $('money').scrollTop = screen === 'moneyTable' ? $('money').scrollHeight : 0;
+    for (const part of [$('money'), document.querySelector('.money-results')]) part.scrollTop = screen === 'moneyTable' ? part.scrollHeight : 0;
     document.activeElement?.blur();
     return;
   }

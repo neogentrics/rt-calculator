@@ -306,6 +306,9 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 .money-form, .money-results { box-sizing: border-box; padding: 14px 18px; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; }
 .money-form { flex: 1 1 17em; max-width: 30em; }
 .money-results { flex: 2 1 22em; max-width: 46em; padding-inline: 12px; }
+/* Side by side, the figures stay on screen while a long form (the tax estimates) is filled in. */
+.money { container-type: size; }
+@container (min-width: 44em) { .money-results { position: sticky; top: 0; max-height: calc(100cqh - 24px); overflow-y: auto; } }
 .money p { margin: 0; }
 .money-tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .money-tool select { min-width: 0; max-width: 100%; }

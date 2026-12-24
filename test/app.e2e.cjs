@@ -1108,6 +1108,32 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.selectOption('#mode', 'basic');
   });
 
+  await step('tax estimate: the figures, the notice, and figures saved by name, loaded and deleted', async () => {
+    await win.selectOption('#mode', 'money');
+    await win.selectOption('#money-tool', 'incometax');
+    assert.match(await win.textContent('#money-about'), /not tax advice/);
+    await win.fill('#money-wages', '75000');
+    await win.fill('#money-withheld', '8000');
+    await win.waitForFunction(() => /7,?670\.00/.test(document.getElementById('money-lines').textContent) && /330\.00/.test(document.getElementById('money-lines').textContent));
+    await win.fill('#money-saved-name', 'Job only');
+    await win.click('#money-saved-keep');
+    await win.waitForFunction(() => [...document.getElementById('money-saved-list').options].some((o) => o.value === 'Job only'));
+    assert.match(fs.readFileSync(path.join(profile, 'scenarios.json'), 'utf8'), /Job only/);
+    await win.fill('#money-wages', '10');
+    await win.selectOption('#money-saved-list', 'Job only');
+    assert.equal(await win.inputValue('#money-wages'), '75000');
+    await win.click('#money-saved-clear');
+    assert.equal(fs.existsSync(path.join(profile, 'scenarios.json')), true, 'one press only asks');
+    await win.click('#money-saved-clear');
+    await win.waitForFunction(() => document.getElementById('money-saved-list-part').hidden);
+    assert.equal(fs.existsSync(path.join(profile, 'scenarios.json')), false);
+    await win.selectOption('#money-tool', 'paycheck');
+    await win.fill('#money-gross', '3000');
+    await win.waitForFunction(() => /Take-home pay/.test(document.getElementById('money-lines').textContent));
+    await win.selectOption('#money-tool', 'loan');
+    await win.selectOption('#mode', 'basic');
+  });
+
   await step('nothing gets out: a server on this computer hears nothing', async () => {
     let heard = 0;
     const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });
