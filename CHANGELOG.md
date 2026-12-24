@@ -4,6 +4,19 @@
 
 Nothing yet.
 
+## [1.8.0] - 2026-12-23
+
+### In short
+
+- **Currency.** Money, then Currency: convert with the European Central Bank's daily rates.
+- **Off until you turn it on.** It asks one address for the rate list and sends nothing you type.
+- **Works offline** from the last list saved, and one button deletes it.
+
+### Changes
+
+- Added: a **Currency** tool on the Money screen, with the rate list's date and source shown.
+- Changed: the privacy wording names the two things that can go online, and only when turned on.
+
 ## [1.7.0] - 2026-12-23
 
 ### In short

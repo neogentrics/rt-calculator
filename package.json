@@ -1,7 +1,7 @@
 {
   "name": "rt-calculator",
   "productName": "RT Calculator",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
