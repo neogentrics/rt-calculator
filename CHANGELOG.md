@@ -9,6 +9,7 @@ Nothing yet.
 ### In short
 
 - **Support us on Patreon:** About has a button that opens the page in your browser.
+- **About:** It opens as a window in the app's own colours.
 
 ### Changed
 
