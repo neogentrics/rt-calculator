@@ -58,7 +58,7 @@ const prefs = async (fn, section = 'appearance') => {
   await win.click('#prefs-close');
 };
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
-// The shared picker (recon-theme 0.7): three groups of radio buttons in Preferences, named Colours, Look and Typeface.
+// The shared picker: groups of radio buttons in Preferences, named Light, dark or auto; Colours; Look; and Typeface.
 const radio = (group, value) => win.locator(`.rt-picker [role="radiogroup"][aria-label="${group}"] [data-value="${value}"]`);
 const picked = async (group, value) => (await radio(group, value).getAttribute('aria-checked')) === 'true';
 
@@ -222,7 +222,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     await win.click('.history-item >> nth=1');
     assert.equal(await sum(), '0.1+0.2');
     assert.equal(await answer(), '0.3');
-    const theme = await win.evaluate(async () => (await window.calc.appearance()).themes.themes.at(-1).id);
+    const theme = await win.evaluate(async () => (await window.calc.appearance()).themes.families.at(-1).id);
     await prefs(async () => {
       await radio('Colours', theme).click();
       await radio('Look', 'glass').click();
@@ -258,7 +258,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
     }));
     assert.ok(shown.visible || process.platform === 'darwin', 'the menu bar shows');
     assert.deepEqual(shown.names.slice(-4), ['File', 'Edit', 'View', 'Help']);
-    await menu('theme:auto');
+    await menu('theme-mode:auto');
     await menu('look:metallic');
     await win.waitForFunction(() => document.querySelector('.rt-picker [data-value="auto"]').getAttribute('aria-checked') === 'true' && document.documentElement.dataset.surface === 'metallic');
     await menu('help');
@@ -507,7 +507,7 @@ const picked = async (group, value) => (await radio(group, value).getAttribute('
   });
 
   await step('Crystal is a look, buttons stand apart from what is behind them, and buttons.css loads after everything else', async () => {
-    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-8)), ['neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']);
+    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-8)), ['matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'shape.css', 'picker.css', 'buttons.css']);
     assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(0, 2)), ['theme.css', 'fonts.css'], 'fonts.css after theme.css');
     assert.ok(await win.$eval('head', (head) => head.querySelector('link[href$="style.css"]').compareDocumentPosition(head.querySelector('link[href$="buttons.css"]')) & Node.DOCUMENT_POSITION_FOLLOWING), 'after our own styles');
     assert.deepEqual(await win.$$eval('.rt-picker [role="radiogroup"][aria-label="Look"] [role="radio"]', (options) => options.map((o) => o.dataset.value)), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);

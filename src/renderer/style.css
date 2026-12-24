@@ -48,7 +48,7 @@ select, input[type="text"], input[type="date"] {
   cursor: pointer;
 }
 .tb-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); }
-.tb-primary { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); border-color: transparent; }
+.tb-primary { border-color: transparent; }
 
 .app { flex: 1; display: flex; min-height: 0; position: relative; }
 .calc { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -93,8 +93,8 @@ select, input[type="text"], input[type="date"] {
 .keypad > .actions { display: none; }
 /* Where there is no room for both, the scientific keys take the basic keys' place while Functions is on. */
 @container calc (max-width: 32em) {
-  :root[data-mode="scientific"] .keypad > .actions { display: flex; }
-  :root[data-mode="scientific"] #functions-toggle { display: inline-block; }
+  :root[data-calc="scientific"] .keypad > .actions { display: flex; }
+  :root[data-calc="scientific"] #functions-toggle { display: inline-block; }
   .pads .keys.sci { display: none; }
   .pads.functions .keys.sci { display: grid; }
   .pads.functions .keys.basic { display: none; }
@@ -276,22 +276,27 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 }
 
 /* ---- The keys by what they do: numbers, operators, memory, clearing, and =. Each colour is made from the theme's own, so
-   it changes with the theme; the labels, sizes and borders tell them apart without colour. buttons.css colours every
-   button from --btn-fill and --btn-ink, so those are what is set here, at a weight above its rule. */
-:root:root:root[data-theme][data-tone] .keys .key:not(.tb-primary) { --btn-shine: light-dark(rgb(255 255 255 / 0.45), transparent); --btn-shade: light-dark(transparent, rgb(0 0 0 / 0.24));
-  background: linear-gradient(180deg, var(--btn-shine) 0%, transparent 45%, var(--btn-shade) 100%) var(--btn-fill); color: var(--btn-ink); border-color: var(--rule-strong); }
+   it changes with the theme; the labels, sizes and borders tell them apart without colour. Only the colour and its words
+   are set here, at a weight above buttons.css: what lies on the colour (steel, foil, weave, felt) is the look's to draw. */
+:root:root:root[data-theme][data-tone] .keys .key:not(.tb-primary) { --btn-shine: light-dark(rgb(255 255 255 / 0.45), transparent); --btn-shade: light-dark(transparent, rgb(0 0 0 / 0.24)); }
+:root:root:root[data-surface="solid"][data-tone] .keys .key:not(.tb-primary) { background-image: linear-gradient(180deg, var(--btn-shine) 0%, transparent 45%, var(--btn-shade) 100%); }
+/* Neon Glow and Retro CRT make every button a dark piece of glass in a ring of light, so there the ring says the kind. */
+:root:root:root[data-theme][data-tone]:not([data-surface="neon"], [data-surface="retro"]) .keys .key:not(.tb-primary) { background-color: var(--btn-fill); color: var(--btn-ink); border-color: var(--rule-strong); }
 :root:root:root[data-theme][data-tone] .keys .key.k-num { --btn-fill: var(--page); --btn-ink: var(--text); font-weight: 700; }
 :root:root:root[data-theme][data-tone] .keys .key.k-op { --btn-fill: color-mix(in oklab, var(--accent) 25%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-fn { --btn-fill: color-mix(in oklab, var(--accent) 14%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-mem { --btn-fill: color-mix(in oklab, oklch(from var(--accent) 0.65 0.15 calc(h + 150)) 34%, var(--page)); --btn-ink: var(--text); }
 :root:root:root[data-theme][data-tone] .keys .key.k-clear { --btn-fill: light-dark(#b3261e, #ffb4ab); --btn-ink: light-dark(#ffffff, #3b0704); font-weight: 700;
   --btn-shine: light-dark(transparent, rgb(255 255 255 / 0.45)); --btn-shade: light-dark(rgb(0 0 0 / 0.22), transparent); }
-/* High Contrast: black keys, told apart by the colour and the kind of their border. */
-:root:root:root[data-flat][data-theme][data-tone] .keys .key:not(.tb-primary) { --btn-fill: #000000; --btn-ink: #ffffff; border-width: 2px; background-image: none; }
+:root:root:root[data-theme][data-tone]:is([data-surface="neon"], [data-surface="retro"]) .keys .key.k-op { --btn-lamp: oklch(from var(--accent) 0.82 0.17 h); --btn-lit: oklch(from var(--accent) 0.9 0.1 h); }
+:root:root:root[data-theme][data-tone]:is([data-surface="neon"], [data-surface="retro"]) .keys .key.k-mem { --btn-lamp: oklch(from var(--accent) 0.82 0.15 calc(h + 150)); --btn-lit: oklch(from var(--accent) 0.9 0.09 calc(h + 150)); border-style: dashed; }
+:root:root:root[data-theme][data-tone]:is([data-surface="neon"], [data-surface="retro"]) .keys .key.k-clear { --btn-lamp: #ff5a5a; --btn-lit: #ff9d9d; font-weight: 700; }
+/* High Contrast, light or dark: plain keys in the theme's own paper and ink, told apart by the colour and the kind of their border. */
+:root:root:root[data-flat][data-theme][data-tone] .keys .key:not(.tb-primary) { --btn-fill: var(--page); --btn-ink: var(--text); background-color: var(--btn-fill); color: var(--btn-ink); border-width: 2px; border-color: var(--text); background-image: none; }
 :root:root:root[data-flat][data-theme][data-tone] .keys .key.k-op { --btn-ink: var(--accent); border-color: var(--accent); }
 :root:root:root[data-flat][data-theme][data-tone] .keys .key.k-fn { --btn-ink: var(--link); border-color: var(--link); }
 :root:root:root[data-flat][data-theme][data-tone] .keys .key.k-mem { --btn-ink: var(--accent-2); border-color: var(--accent-2); border-style: dashed; }
-:root:root:root[data-flat][data-theme][data-tone] .keys .key.k-clear { --btn-ink: #ff9d9d; border-color: #ff9d9d; border-style: double; border-width: 4px; }
+:root:root:root[data-flat][data-theme][data-tone] .keys .key.k-clear { --btn-ink: light-dark(#8b0000, #ff9d9d); border-color: light-dark(#8b0000, #ff9d9d); border-style: double; border-width: 4px; }
 @media (forced-colors: active) {
   .keys .key.k-mem { border-style: dashed; }
   .keys .key.k-clear { border-style: double; border-width: 4px; }
@@ -304,7 +309,7 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 
 /* Money: the boxes and what they come to, side by side where there is room. It takes the calculator's place; History,
    which lists sums, is put away with it. */
-:root[data-mode="money"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+:root[data-calc="money"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 .money { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; background: var(--sidebar-fill); }
 .money-form, .money-results { box-sizing: border-box; padding: 14px 18px; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; }
 .money-form { flex: 1 1 17em; max-width: 36em; }
@@ -339,7 +344,7 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 #money-table tr > :first-child { text-align: left; }
 
 /* Graph: the formulas and what is read off them down one side, the picture taking the rest. */
-:root[data-mode="graph"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+:root[data-calc="graph"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 .graph { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 10px; padding: 10px; box-sizing: border-box; background: var(--sidebar-fill); }
 .graph-side, .graph-main { box-sizing: border-box; border-radius: var(--radius); background: var(--page); color: var(--text); min-width: 0; min-height: 0; }
 .graph-side { flex: 0 0 clamp(17em, 32%, 26em); overflow-y: auto; padding: 10px 12px; }
@@ -374,9 +379,9 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 }
 
 /* Steps: one column that reads like a page. */
-:root[data-mode="steps"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+:root[data-calc="steps"] :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 :root[data-tone="dark"] input[type="date"] { color-scheme: dark; }
-:root:is([data-mode="programmer"], [data-mode="statistics"], [data-mode="dates"]) :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
+:root:is([data-calc="programmer"], [data-calc="statistics"], [data-calc="dates"]) :is(.calc, .history, #history-grip, #history-toggle) { display: none !important; }
 .money-tool input, .money-tool textarea { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; }
 #programmer-input, #statistics-input { font-family: var(--font-reading, var(--font-mono)); }
 #statistics-input { resize: vertical; padding: 6px 8px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 6px; }
@@ -413,3 +418,5 @@ html[data-text="large"] .keys.sci .key { font-size: clamp(1.05em, 8cqmin, 2.4em)
 /* The shared What's new window is at least 22rem wide, which is wider than this app's narrowest window. */
 :root dialog.wn { width: min(clamp(22rem, 76vw, 66rem), calc(100vw - 8px)); }
 .help-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Said once, when a release took out the colour theme a person had. */
+.theme-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 0; padding: 6px 12px; }

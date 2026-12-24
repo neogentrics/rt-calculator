@@ -10,12 +10,15 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click: () => send(id), ...extra });
   const preferences = item('preferences', 'Preferences…', 'CmdOrCtrl+,');
   const aboutItem = { id: 'about', label: `About RT Calculator ${version}`, click: about };
-  const chosen = settings.theme || 'auto';
+  const families = themes.families || [];
+  const chosen = themes.themes.find((t) => t.id === settings.theme)?.family || families[0]?.id;
+  const shade = settings.themeMode || 'auto';
+  const tone = (id, label) => ({ id: `theme-mode:${id}`, label, type: 'radio', checked: shade === id, click: () => send('theme-mode', id) });
   // Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that has none, which would show a
-  // theme chosen in every group.
-  const theme = (id, label) => ({ id: `theme:${id}`, label, type: 'checkbox', checked: chosen === id, click: () => send('theme', id) });
+  // colour chosen in every group.
+  const family = (f) => ({ id: `theme-family:${f.id}`, label: f.label, type: 'checkbox', checked: chosen === f.id, click: () => send('theme-family', f.id) });
   const groups = themes.groups
-    .map((g) => ({ label: g.label, submenu: themes.themes.filter((t) => t.group === g.id).map((t) => theme(t.id, t.label)) }))
+    .map((g) => ({ label: g.label, submenu: families.filter((f) => f.group === g.id).map(family) }))
     .filter((g) => g.submenu.length);
   const looks = lookList.looks.map(({ id, label }) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
 
@@ -66,7 +69,7 @@ function menuTemplate({ send, about, themes, looks: lookList, settings, version,
         mode('statistics', 'Statistics'),
         mode('dates', 'Dates'),
         { type: 'separator' },
-        { label: 'Theme', submenu: [theme('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
+        { label: 'Theme', submenu: [tone('light', 'Light'), tone('dark', 'Dark'), tone('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
         { label: 'Look', submenu: looks },
         { id: 'large-text', label: 'Large Text', type: 'checkbox', checked: settings.largeText === true, click: () => send('large-text') },
         { type: 'separator' },
