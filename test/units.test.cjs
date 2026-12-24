@@ -129,35 +129,32 @@ test('a name that already means something is refused', () => {
 
 const LOG = `# Changelog
 
-## Unreleased
+## [Unreleased]
 
 - not a version
 
-### 1.3.0 (today)
+## [1.3.0] - 2026-12-23
 
-#### In short
+### In short
 
 - **Units.** They convert.
 
-#### Every change
+### Changes
 
 - Added: **units** ([#1](https://x.example/1)).
 
-### 1.2.0 (before)
+## [1.2.0] - 2026-12-01
 
 - Added: history.
 `;
 
-test('What’s new reads the versions and their points from the changelog', () => {
-  const [newest, before] = whatsNew.parse(LOG);
-  assert.deepEqual(newest, { version: '1.3.0', points: [{ title: 'Units.', text: 'They convert.' }], changes: ['Added: units.'] });
-  assert.deepEqual(before, { version: '1.2.0', points: [], changes: ['Added: history.'] });
-  assert.deepEqual(whatsNew.notesSince(LOG, '1.1.0', '1.3.0').map((e) => e.version), ['1.3.0', '1.2.0']);
-  assert.deepEqual(whatsNew.notesSince(LOG, '', '1.3.0-rc.1').map((e) => e.version), ['1.3.0']);
-  // The app's own changelog has this version, with its points.
+test('What’s new has notes for this version, with its plain points, in the shape the shared reader takes', () => {
+  const { entryFor, sections } = require('../src/main/core/whats-new-notes/notes');
   const own = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
-  const [mine] = whatsNew.notesSince(own, '', require('../package.json').version);
-  assert.ok(mine && mine.points.length > 0 && mine.changes.length > 0, 'no notes for this version');
+  const mine = entryFor(own, require('../package.json').version);
+  assert.ok(mine && mine.points.length > 0 && mine.blocks.length > 0, 'no notes for this version');
+  assert.ok(mine.points.every((p) => p.title && p.text), 'each point has a headline and a sentence');
+  assert.ok(sections(own).length >= 8, 'the older versions are read too');
 });
 
 test('What’s new shows once after an update, and never on a first run or an older copy', (t) => {

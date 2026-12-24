@@ -41,8 +41,16 @@ function write(file, data) {
 const sums = (list) => (Array.isArray(list) ? list.filter((s) => typeof s === 'string' && s && s.length <= MAX_LENGTH).slice(0, MAX_SUMS) : []);
 
 const text = (value) => (typeof value === 'string' && value.length <= MAX_LENGTH ? value : '');
-/** The sum being typed, whether its answer was on screen, and the memory. */
-const session = (from) => ({ sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory) });
+const plain = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+/** What is typed on the money screen: { tool, values: { tool: { box: text } } }, short texts under plain names only. */
+function money(from) {
+  if (!plain(from) || !plain(from.values)) return undefined;
+  const entries = (object, keep) => Object.fromEntries(Object.entries(object).filter(([name]) => /^[a-zA-Z0-9]{1,20}$/.test(name)).slice(0, 20).map(([name, value]) => [name, keep(value)]).filter(([, value]) => value !== undefined));
+  const values = entries(from.values, (boxes) => (plain(boxes) ? entries(boxes, (box) => (typeof box === 'string' && box && box.length <= 200 ? box : undefined)) : undefined));
+  return { tool: typeof from.tool === 'string' && from.tool.length <= 20 ? from.tool : '', values };
+}
+/** The sum being typed, whether its answer was on screen, the memory, and the money screen's boxes. */
+const session = (from) => ({ sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(money(from?.money) ? { money: money(from.money) } : {}) });
 
 /** `fallback` is { from, names }: files named in `names` that are missing from `folder` are read from the folder `from` instead
  *  (the files that could not be copied from the old Recon Calculator folder, src/main/legacy-data.js). Writes always go to `folder`. */

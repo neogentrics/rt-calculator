@@ -19,7 +19,7 @@ test('it is taken in at a tag, v0.2.0 or later (the first with the update notice
   assert.match(lock.tag, /^v\d+\.\d+\.\d+$/);
   const [major, minor] = lock.tag.slice(1).split('.').map(Number);
   assert.ok(major > 0 || minor >= 2, `core.lock is at ${lock.tag}`);
-  assert.deepStrictEqual(Object.keys(lock.pieces), ['update-notice']);
+  assert.deepStrictEqual(Object.keys(lock.pieces), ['update-notice', 'whats-new']);
   assert.ok(lock.pieces['update-notice'].files['update-notice.js'], 'the notice is copied');
 });
 
@@ -29,7 +29,7 @@ test('the shared updater is the copy core-main.lock describes, taken in at v0.7.
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'core-main.lock'), 'utf8'));
   const [major, minor] = lock.tag.slice(1).split('.').map(Number);
   assert.ok(major > 0 || minor >= 7, `core-main.lock is at ${lock.tag}`);
-  assert.deepStrictEqual(Object.keys(lock.pieces), ['updater', 'system-check']);
+  assert.deepStrictEqual(Object.keys(lock.pieces), ['updater', 'system-check', 'whats-new-notes']);
   assert.equal(lock.into, 'src/main/core');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.dependencies['electron-updater'], lock.pieces.updater.dependencies['electron-updater'], 'package.json asks for the range the updater names');

@@ -1,25 +1,41 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
 
 Nothing yet.
 
-### 1.3.0 (23 December 2026, unit conversion)
+## [1.4.0] - 2026-12-23
 
-#### In short
+### In short
+
+- **Money.** Loans, savings, discounts, tips, sales tax and splitting a bill: choose Money in the list at the top.
+- **See every month.** A loan or a savings plan is laid out month by month, to copy or save for a spreadsheet.
+- **Your choice of rounding.** Half a cent goes up, or bank rounding, and the screen says which.
+
+### Changes
+
+- Added: a **Money** screen. Loans and mortgages (monthly payment, total interest, the schedule, extra payments each month or once), savings with monthly amounts, percent change, discount, tip, sales tax added or included, splitting a bill to the cent, and unit price.
+- Added: a month-by-month table, with **Copy the table** and **Save as CSV**.
+- Added: the rounding rule, half up or bank rounding. What is typed in the boxes is kept when you close.
+- Changed: **Preferences** is as large as Help, so there is much less scrolling in it.
+- Changed: **What's new** is now the same window the other Recon Towers apps use (recon-core v0.10.0).
+
+## [1.3.0] - 2026-12-23
+
+### In short
 
 - **Convert units.** Type 5 km in miles, or choose Units in the list at the top.
 - **Name your own numbers.** Give a tax rate or a rent a name in Preferences and use it in sums.
 - **This window.** After an update the calculator says what changed. It is also under Help.
 
-#### Every change
+### Changes
 
 - Added: unit conversion, typed in any calculator (**5 km in miles**, **100 °F in °C**, **(2 + 3) ft to m**) or on the new **Units** screen. Length, weight, volume, temperature, area, speed, time, data size, energy and pressure, worked with the exact official factors.
 - Added: **My numbers** in Preferences: name a number and use the name in a sum. History keeps the number itself.
 - Added: a **What's new** window, once after an update, and under Help whenever you want it.
 - Changed: the build's GitHub Actions are newer versions.
 
-### 1.2.0 (23 December 2026, scientific mode)
+## [1.2.0] - 2026-12-23
 
 - Added: **Scientific** beside **Basic**, chosen from a list at the top or in the View menu ([#50](https://github.com/neogentrics/rt-calculator/issues/50)): powers, square and cube roots, ln and log, trigonometry and its inverses and hyperbolics, degrees or radians (shown on screen), factorial, π, e, |x| and ×10ˣ. Exact results stay exact; anything that has to be rounded is worked to 40 digits with decimal.js 10.6.0 (MIT) and marked ≈.
 - Changed: keys are coloured by what they do, following the theme; High Contrast outlines them in different styles ([#44](https://github.com/neogentrics/rt-calculator/issues/44)).
@@ -36,7 +52,7 @@ Nothing yet.
 - Added: the shared system check from recon-core v0.8.0 (`src/main/core/system-check/`). The Windows installer stops on a Windows older than 10 version 22H2 (build 19045), on 32-bit Windows and on Windows Server, before anything is written; a silent install ends with exit code 1633. The portable file says the same when it starts. A copy already installed keeps working, and the updater offers it nothing there and says why.
 - Changed: CI proves both sides on the Windows runner (which is a server): the real refusal, a faked old Windows, and an install on a faked supported one. The test overrides are in the recon-core piece's README.
 
-### 1.1.1 (updates install themselves, and the typefaces)
+## [1.1.1] - 2026-12-22
 
 - Added: the shared updater from recon-core v0.7.0 (`src/main/core/updater/`, locked by `core-main.lock`, taken in with `scripts/core-main-sync.mjs`). An installed Windows app and a Linux AppImage download an update in the background and offer **Restart to update** on the shared card (quit first, so nothing is lost; if the person never presses it, it installs when the app is next quit); the portable file, the `.deb`, the `.tar.gz` and the Mac app are told and given the download page. Help gets **Restart to Update (version)** when one is ready.
 - Changed: still off until the person says yes. The first-time question and the switch in Preferences say what is now downloaded; the scheduled checks are held back until the answer is yes (`src/main/updates.js`), and **Check for Updates** still asks once whatever the switch says.
@@ -49,7 +65,7 @@ Nothing yet.
 - Changed: the page is a module (`<script type="module">`) so it can import the shared picker. The saved settings gain `crystal` and `font`; an unknown value falls back as before. `test/appearance.e2e.cjs` is new; the contrast test now reads the looks from `looks.json`.
 - Added: the six typefaces, each under the SIL Open Font License 1.1, and electron-updater and its libraries in `THIRD_PARTY_NOTICES.md`, with their licences (MIT, ISC, BlueOak-1.0.0 and the Python Software Foundation licence for argparse).
 
-### 1.1.0 (19 December 2026, the rename)
+## [1.1.0] - 2026-12-19
 
 - Changed: the app is now **RT Calculator** (it was Recon Calculator), one of the RT Essentials apps with RT Photos and RT Media Player. The window title, About, menus, Help, README and the other docs, the installer and its shortcuts, the package name and the repository address (`neogentrics/rt-calculator`) all say so. The names recon-core and recon-theme are not changed.
 - Changed: new app id (`com.neogentrics.calculator`, in the Reader's pattern) and install folder (`RT Calculator`), so it installs as a separate app. An installed Recon Calculator keeps its folder, app id, shortcuts and update feed and keeps working; the new installer never touches, moves or removes it. The first screen of the Windows installer, the release notes and the README say so. Nothing here retires the old install (see the ROADMAP, Later).
@@ -61,11 +77,11 @@ Nothing yet.
 - Changed: the test and build settings named `RCALC_*` are now `RTCALC_*`.
 - Not changed: the old release notes and the entries below, which say what was true then.
 
-### 1.0.1 (16 December 2026)
+## [1.0.1] - 2026-12-16
 
 - Fixed: the third-party notices list the libraries the Linux AppImage carries, with their licences (libindicator is GPL 3), the exact versions of libindicator and libappindicator, and where their source is. WinShell and `elevate.exe`, which the build takes out, are no longer listed.
 
-### 1.0.0 (15 December 2026, tagged and not published)
+## [1.0.0] - 2026-12-15
 
 - Added: five more looks, Neon Glow, Matte, Retro CRT, Holographic and Carbon (recon-theme 0.6.0).
 - Changed: the portable file is now named `Recon-Calculator-<version>-Portable.exe`.
@@ -87,19 +103,19 @@ Nothing yet.
 - Changed: the third-party notices now give the licence of each Windows installer part, read from its author, and include the LGPL text.
 - Added: an update check. The first time, the app asks whether it may look for a newer version; the answer is kept and can be changed in Preferences (Check for updates). When it is on, each start sends one request to GitHub for the list of released versions, and nothing else: nothing about you, your sums or your settings, and nothing is downloaded or installed. A newer version shows the shared update card (Later leaves a dot on Help), and its button opens that version's download page. Help ▸ Check for Updates… and Preferences ▸ Check now ask once, whatever the switch says. The answer is not part of exported settings. (This is a release-page item: the page for the release that includes it must say that this feature goes online and that it is off until you say yes.)
 
-### 0.1.0-alpha.3 (7 December 2026, test build)
+## [0.1.0-alpha.3] - 2026-12-07
 
 - Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
 - Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
 
-### 0.1.0-alpha.2 (7 December 2026, test build)
+## [0.1.0-alpha.2] - 2026-12-07
 
 - Fixed: the theme menu has room for its longest name (Auto now reads "Auto (system)"), and the window opens a little wider.
 - Fixed: Help opens at its top.
 - Fixed: dragging across the keys no longer highlights their labels.
 - Fixed: the numbers on the keys and the display grow with a large window.
 
-### 0.1.0-alpha.1 (7 December 2026, test build)
+## [0.1.0-alpha.1] - 2026-12-07
 
 - The calculator: keypad and keyboard, whole sums typed or pasted, exact answers, percent, brackets, plus-minus, and errors in words.
 - History kept on this computer, with one button to clear it and a switch to turn it off. Copy the answer or the whole sum. Memory (M+, M−, MR, MC).

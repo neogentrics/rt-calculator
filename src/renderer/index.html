@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="shared/theme/theme.css">
 <link rel="stylesheet" href="shared/theme/fonts.css">
 <link rel="stylesheet" href="core/update-notice/update-notice.css">
+<link rel="stylesheet" href="core/whats-new/whats-new.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
@@ -29,6 +30,7 @@
     <option value="basic">Basic</option>
     <option value="scientific">Scientific</option>
     <option value="units">Units</option>
+    <option value="money">Money</option>
   </select>
   <button type="button" class="tb-btn copies" id="copy-answer">Copy answer</button>
   <button type="button" class="tb-btn copies" id="copy-sum">Copy sum</button>
@@ -121,6 +123,28 @@
       </div>
     </div>
   </main>
+  <section class="money" id="money" aria-label="Money" hidden>
+    <div class="money-form page">
+      <p class="money-tool"><label for="money-tool">Work out</label> <select id="money-tool"></select></p>
+      <div class="money-fields" id="money-fields"></div>
+      <p class="money-tool"><label for="money-rounding">Rounding</label> <select id="money-rounding"></select></p>
+    </div>
+    <div class="money-results page">
+      <p class="money-wait" id="money-wait"></p>
+      <dl id="money-lines"></dl>
+      <p id="money-said" role="status"></p>
+      <p id="money-spoken" class="sr-only" role="status"></p>
+      <div id="money-notes"></div>
+      <div id="money-table-part" hidden>
+        <h2 id="money-table-title">Month by month</h2>
+        <div class="actions">
+          <button type="button" class="tb-btn" id="money-table-copy">Copy the table</button>
+          <button type="button" class="tb-btn" id="money-table-save">Save as CSV…</button>
+        </div>
+        <div class="money-scroll" tabindex="0" role="region" aria-labelledby="money-table-title"><table id="money-table"></table></div>
+      </div>
+    </div>
+  </section>
   <div id="history-grip" role="separator" aria-orientation="vertical" aria-label="History width" aria-controls="history" tabindex="0" title="Drag, or use the arrow keys"></div>
   <aside class="sidebar history" id="history" aria-labelledby="history-title">
     <h2 id="history-title">History</h2>
@@ -215,17 +239,6 @@
     <button type="button" class="tb-btn" id="update-later">Ask me next time</button>
   </div>
 </dialog>
-<dialog class="shortcuts whats-new" id="whats-new" aria-labelledby="whats-new-title">
-  <div class="wn-head">
-    <h2 id="whats-new-title">What’s new</h2>
-  </div>
-  <div class="wn-body" id="whats-new-notes" tabindex="0" autofocus></div>
-  <div class="wn-foot">
-    <button type="button" class="tb-btn" id="whats-new-more" aria-controls="whats-new-notes">Show every change</button>
-    <button type="button" class="tb-btn" id="whats-new-online">Read them online</button>
-    <button type="button" class="tb-btn" id="whats-new-close">Close</button>
-  </div>
-</dialog>
 <dialog class="shortcuts help" id="help" aria-labelledby="help-title">
   <div class="help-head">
     <h2 id="help-title" tabindex="-1" autofocus>Help Center</h2>
@@ -242,12 +255,13 @@
       <button type="button" role="tab" id="help-tab-scientific" aria-controls="help-pane-scientific">Scientific</button>
       <button type="button" role="tab" id="help-tab-units" aria-controls="help-pane-units">Unit conversion</button>
       <button type="button" role="tab" id="help-tab-numbers" aria-controls="help-pane-numbers">My numbers</button>
+      <button type="button" role="tab" id="help-tab-money" aria-controls="help-pane-money">Money</button>
       <button type="button" role="tab" id="help-tab-history" aria-controls="help-pane-history">History and memory</button>
       <button type="button" role="tab" id="help-tab-looks" aria-controls="help-pane-looks">Themes and settings</button>
       <button type="button" role="tab" id="help-tab-updates" aria-controls="help-pane-updates">Updates</button>
       <button type="button" role="tab" id="help-tab-privacy" aria-controls="help-pane-privacy">Your sums and your privacy</button>
     </div>
-    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
+    <select id="help-topic" aria-label="Help topic"><option value="home">Help Center home</option><option value="start">Getting started</option><option value="keys">Keys</option><option value="percent">Percent</option><option value="scientific">Scientific</option><option value="units">Unit conversion</option><option value="numbers">My numbers</option><option value="money">Money</option><option value="history">History and memory</option><option value="looks">Themes and settings</option><option value="updates">Updates</option><option value="privacy">Your sums and your privacy</option></select>
     <div class="help-page" id="help-page">
       <section class="help-pane" id="help-pane-home" role="tabpanel" aria-labelledby="help-tab-home">
         <h3>New here?</h3>
@@ -257,6 +271,7 @@
           <button type="button" class="tb-btn" data-go="keys">Keys</button>
           <button type="button" class="tb-btn" data-go="scientific">Scientific</button>
           <button type="button" class="tb-btn" data-go="units">Unit conversion</button>
+          <button type="button" class="tb-btn" data-go="money">Money</button>
           <button type="button" class="tb-btn" data-go="history">History and memory</button>
         </div>
         <h4>Common questions</h4>
@@ -270,7 +285,7 @@
       <section class="help-pane" id="help-pane-start" role="tabpanel" aria-labelledby="help-tab-start" hidden>
         <h3>Getting started</h3>
         <p class="hint">Type a whole sum, like <b>12.5% of 80 + 3</b>, or paste one. Press Enter or = and the answer is under it. Esc clears.</p>
-        <p class="hint">The list at the top left chooses the calculator: <b>Basic</b>, <b>Scientific</b> or <b>Units</b>.</p>
+        <p class="hint">The list at the top left chooses the calculator: <b>Basic</b>, <b>Scientific</b>, <b>Units</b> or <b>Money</b>.</p>
         <p class="hint"><b>Copy answer</b> and <b>Copy sum</b> are at the top. In a narrow window they are one <b>Copy</b> button.</p>
         <p class="hint"><b>History</b> shows or hides the sums you have done. <b>Theme</b> changes the colours and the look.</p>
       </section>
@@ -329,12 +344,27 @@
         <p class="hint">In Preferences, under <b>My numbers</b>, give a number a name, such as <b>vat</b> = 20% or <b>rent</b> = 1200. Then type the name in a sum: <b>200 + vat</b>, <b>rent × 12</b>.</p>
         <p class="hint">History keeps the number itself, so an old sum stays true after you change it.</p>
       </section>
+      <section class="help-pane" id="help-pane-money" role="tabpanel" aria-labelledby="help-tab-money" hidden>
+        <h3>Money</h3>
+        <p class="hint">Choose <b>Money</b> in the list at the top left, then what to work out. The figures appear as you type. A box also takes a sum or one of your own numbers, such as <b>1200 × 12</b> or <b>vat</b>.</p>
+        <dl>
+          <dt>Loan or mortgage</dt><dd>The monthly payment, the interest, and every month. Extra each month, or once, shows what it saves.</dd>
+          <dt>Savings and interest</dt><dd>What regular amounts grow to.</dd>
+          <dt>Percent change</dt><dd>From one figure to another.</dd>
+          <dt>Discount, Tip, Sales tax</dt><dd>What you pay. Sales tax can be added, or taken out of a price that includes it.</dd>
+          <dt>Split a bill</dt><dd>Who pays what, to the cent.</dd>
+          <dt>Unit price</dt><dd>Which of two is cheaper.</dd>
+        </dl>
+        <p class="hint">Money is rounded to the cent. Choose under <b>Rounding</b> whether half a cent goes up, or to the even cent (bank rounding).</p>
+        <p class="hint"><b>Copy answer</b> copies the main figure and <b>Copy all</b> copies what you typed with the results. A month-by-month table can be copied, or saved as a CSV file.</p>
+        <p class="hint">These are estimates from what you type. A lender or a bank may count days, fees and rounding differently, so check their own figures before deciding anything.</p>
+      </section>
       <section class="help-pane" id="help-pane-history" role="tabpanel" aria-labelledby="help-tab-history" hidden>
         <h3>History and memory</h3>
         <p class="hint">Each sum you work out is listed in History. Click one to bring it back. <b>Clear history</b> empties the list, and unticking <b>Keep history</b> stops new sums being saved.</p>
         <p class="hint">Drag the line beside History, or use the arrow keys on it, to make it wider or narrower. Double-click the line for the usual width.</p>
         <p class="hint"><b>MC MR M+ M−</b> clear, recall, add to and subtract from the memory.</p>
-        <p class="hint">Closing loses nothing: the sum you were typing and the memory are kept on this computer and are there next time.</p>
+        <p class="hint">Closing loses nothing: the sum you were typing, the memory and the Money screen’s boxes are kept on this computer and are there next time.</p>
       </section>
       <section class="help-pane" id="help-pane-looks" role="tabpanel" aria-labelledby="help-tab-looks" hidden>
         <h3>Themes and settings</h3>
@@ -350,7 +380,7 @@
       <section class="help-pane" id="help-pane-privacy" role="tabpanel" aria-labelledby="help-tab-privacy" hidden>
         <h3>Your sums and your privacy</h3>
         <p class="hint">This calculator sends nothing anywhere. The one exception is the update check, which is off until you say yes: it asks GitHub for the list of versions and sends nothing else, and an installed copy that can replace itself downloads the new version from GitHub.</p>
-        <p class="hint">Your history and settings stay in a folder on this computer, and so do the sum you are typing and the memory.</p>
+        <p class="hint">Your history and settings stay in a folder on this computer, and so do the sum you are typing, the memory and what is typed on the Money screen.</p>
       </section>
       <p class="hint" id="help-none" role="status" hidden>No guide mentions that.</p>
     </div>
@@ -364,10 +394,12 @@
 <script src="../../node_modules/decimal.js/decimal.js"></script>
 <script src="units.js"></script>
 <script src="engine.js"></script>
+<script src="money.js"></script>
 <script src="speech.js"></script>
 <script src="update-before.js"></script>
 <script src="core/update-notice/update-notice.js"></script>
 <script src="update-after.js"></script>
+<script src="core/whats-new/whats-new.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
