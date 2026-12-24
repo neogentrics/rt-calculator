@@ -8,6 +8,7 @@
 //
 //   npm run test:looks                       (on Linux without a screen: xvfb-run -a npm run test:looks)
 //   LOOKS_THEMES=red,slate                   measure just those
+//   LOOKS_SCREENS=graph,steps                measure just those screens (when nothing else has changed)
 //   LOOKS_SHOTS=some/folder                  also save a picture of each theme and look
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
@@ -20,6 +21,7 @@ const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/the
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
 const SURFACES = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/looks.json'), 'utf8')).looks.map((l) => l.id);     // from looks.json: none is named here
+const SOME = process.env.LOOKS_SCREENS ? process.env.LOOKS_SCREENS.split(',') : null;
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -292,7 +294,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   async function everything() {
     const bad = [];
-    for (const [screen, groups] of Object.entries(SCREENS)) {
+    for (const [screen, groups] of Object.entries(SCREENS).filter(([name]) => !SOME || SOME.includes(name))) {
       await win.evaluate(fill, screen);
       const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs', prefsConstants: 'prefs', whatsNew: 'whatsNew' }[screen];
       const section = { help: 'keys', helpEnd: 'home', prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file', prefsConstants: 'constants' }[screen];
@@ -309,6 +311,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       bad.push(...await readable(groups));
       if (dialog) await win.evaluate((id) => document.getElementById(id).close(), dialog);
     }
+    if (SOME) return bad;
     // Under the pointer: each kind of button.
     await win.evaluate(fill, 'answer');
     for (const selector of ['.key[data-insert="7"]', '.key.tb-primary', '.keys.basic .key.k-op', '.keys.basic .key.k-mem', '.keys.basic .key.k-clear', '.history-item', '#history-toggle']) {
