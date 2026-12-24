@@ -57,11 +57,14 @@ function graph(from) {
   const view = plain(v) && [v.cx, v.cy, v.w].every(Number.isFinite) && (v.h === null || Number.isFinite(v.h)) ? { cx: v.cx, cy: v.cy, w: v.w, h: v.h } : undefined;
   return { curves, ...(view ? { view } : {}) };
 }
-/** The sum being typed, whether its answer was on screen, the memory, the money screen's boxes and the graphs. */
+/** What is in the Steps box, and the method chosen. */
+const steps = (from) => (plain(from) && typeof from.text === 'string' && from.text.length <= 500 ? { text: from.text, method: typeof from.method === 'string' && from.method.length <= 20 ? from.method : 'auto' } : undefined);
+/** The sum being typed, whether its answer was on screen, the memory, the money screen's boxes, the graphs and the steps. */
 const session = (from) => {
   const boxes = money(from?.money);
   const drawn = graph(from?.graph);
-  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}) };
+  const worked = steps(from?.steps);
+  return { sum: text(from?.sum), answered: from?.answered === true, memory: text(from?.memory), ...(boxes ? { money: boxes } : {}), ...(drawn ? { graph: drawn } : {}), ...(worked ? { steps: worked } : {}) };
 };
 
 /** `fallback` is { from, names }: files named in `names` that are missing from `folder` are read from the folder `from` instead
