@@ -58,7 +58,8 @@ function graph(from) {
   return { curves, ...(view ? { view } : {}) };
 }
 /** What is in the Steps box, and the method chosen. */
-const steps = (from) => (plain(from) && typeof from.text === 'string' && from.text.length <= 500 ? { text: from.text, method: typeof from.method === 'string' && from.method.length <= 20 ? from.method : 'auto' } : undefined);
+const word = (value, other) => (typeof value === 'string' && value.length <= 40 ? value : other);
+const steps = (from) => (plain(from) && typeof from.text === 'string' && from.text.length <= 500 ? { text: from.text, method: word(from.method, 'auto'), task: word(from.task, 'auto'), to: word(from.to, '') } : undefined);
 /** The sum being typed, whether its answer was on screen, the memory, the money screen's boxes, the graphs and the steps. */
 const session = (from) => {
   const boxes = money(from?.money);
