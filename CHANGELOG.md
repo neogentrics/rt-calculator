@@ -4,6 +4,21 @@
 
 Nothing yet.
 
+## [1.6.0] - 2026-12-23
+
+### In short
+
+- **Show the work.** Choose Steps in the list at the top and type a sum or an equation: every line says what was done and why.
+- **Equations.** Linear equations, quadratics (factoring, formula or completing the square) and two equations with x and y.
+- **Checked.** Each answer is checked a second way before it is shown, and when there are no honest steps the calculator says so.
+
+### Changes
+
+- Added: a **Steps** screen: sums one operation at a time, long division, linear equations, quadratics, and pairs of equations by substitution or elimination.
+- Added: **Copy answer** and **Copy steps**.
+- Added: what is in the Steps box and the method chosen are kept when you close.
+- Changed: the formula boxes on the Graph screen are wider.
+
 ## [1.5.0] - 2026-12-23
 
 ### In short
